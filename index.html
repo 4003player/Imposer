@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 12 (v11 + gradient-filled copy (shadings) now knocks out of the white plate when it does not overprint, like a RIP) -->
+<!-- smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -3645,6 +3645,22 @@ function drawChoiceThumb(canvas,cand){
   }
 }
 
+/* v13: collapse identical press sheets (same art, positions, rotation) into one sheet with a count */
+function sheetSignature(sh){
+  const r=v=>Math.round(v*1000)/1000;
+  return (sh.smart?'S|':'')+sh.placements.map(p=>[p.fileId,p.pageIndex,r(p.x),r(p.y),r(p.w),r(p.h),p.rot===undefined||p.rot===null?'':p.rot,p.rotated?1:0].join(',')).join(';');
+}
+function dedupeSheets(list){
+  const out=[],seen=new Map();
+  for(const sh of list){
+    const k=sheetSignature(sh), hit=seen.get(k);
+    if(hit){ hit.printQty=(hit.printQty||1)+(sh.printQty||1); }
+    else{ seen.set(k,sh); out.push(sh); }
+  }
+  return out;
+}
+function printNote(n){ n=n||1; return 'PRINT '+n+' SHEET'+(n>1?'S':''); }
+
 function selectLayout(idx){
   const cand=window._layoutCandidates[idx];
   if(!cand)return;
@@ -3674,17 +3690,21 @@ function selectLayout(idx){
     sheets.push({placements:pl,printQty:1});
     unplacedPool=result.unplaced;
   }
+  const rawSheetCount=sheets.length;
+  if(!cand.smart) sheets=dedupeSheets(sheets); // v13: identical press sheets -> one sheet + a print count
   sheetPrintQty=cand.smart?cand.smartInfo.T:1;
 
   viewSheet=0;viewSide='face';drawPreview();
 
-  const totalPlaced=sheets.reduce((sum,sh)=>sum+sh.placements.length,0);
-  el('layoutInfo').textContent=`${perSheet} up per sheet · ${sheets.length} sheet${sheets.length>1?'s':''}`+(s.doubleSided?' | Double-sided':'');
+  const totalPlaced=sheets.reduce((sum,sh)=>sum+sh.placements.length*(sh.printQty||1),0);
+  const totalToPrint=sheets.reduce((sum,sh)=>sum+(sh.printQty||1),0);
+  el('layoutInfo').textContent=(sheets.length>1||totalToPrint>1?`${perSheet} up per sheet · ${sheets.length} different sheet${sheets.length>1?'s':''} · print ${totalToPrint} sheet${totalToPrint>1?'s':''}`:`${perSheet} up per sheet · 1 sheet`)+(s.doubleSided?' | Double-sided':'');
   const cd=el('sheetCalc');cd.style.display='';
   if(sheets.length===1){
-    cd.innerHTML=`<b>${perSheet}</b> per sheet × <b>Print 1 time</b> = <b>${totalPlaced}</b> total`;
+    const q=sheets[0].printQty||1;
+    cd.innerHTML=`<b>${perSheet}</b> per sheet × <b>PRINT ${q} SHEET${q>1?'S':''}</b> = <b>${totalPlaced}</b> total`;
   }else{
-    cd.innerHTML=`<b>${totalPlaced}</b> total across <b>${sheets.length} sheets</b> (${perSheet} per sheet)`+(unplacedPool.length>0?` · <span style="color:#b91c1c">${unplacedPool.length} didn't fit</span>`:'');
+    cd.innerHTML=`<b>${totalPlaced}</b> total across <b>${sheets.length} different sheets</b> (${perSheet} per sheet) · `+sheets.map((sh,i)=>`Sheet ${i+1}: <b>print ${sh.printQty||1}</b>`).join(', ')+(unplacedPool.length>0?` · <span style="color:#b91c1c">${unplacedPool.length} didn't fit</span>`:'');
   }
   if(cand.smart && typeof swSheetCalcHtml==='function'){
     cd.innerHTML=swSheetCalcHtml(cand);
@@ -3734,19 +3754,32 @@ function getArtGroupBounds(sheet,margin){
   }
   return {x:minX,y:minY,w:maxX-minX,h:maxY-minY,x2:maxX,y2:maxY};
 }
-function getRegDots(W,H,artBounds){
+/* v14: x of the moving (2nd) reg dot. It sits on the edge between the corner dot at x0 and the fixed dot at x1.
+   Sheet 0 keeps the home spot (3" in from x0, same as always). With n different sheets, sheet k sits k/n of the way
+   from home to 'end' (end = 1/2" short of the fixed dot at x1): 2 sheets -> halfway, 3 sheets -> thirds, etc.
+   Dots never touch each other (spacing between positions = (end-home)/n) and never leave the art group's edge. */
+function regMovingX(x0,x1,idx,n){
+  n=Math.max(1,n|0); idx=Math.min(Math.max(0,idx|0),n-1);
+  let home=x0+3.0; const end=x1-0.5;
+  if(n>1 && (end-home)/n<0.5) home=x0+0.5; // narrow art group: start closer to the corner dot so the steps still have room
+  if(n===1) return home;
+  return home+(end-home)*idx/n;
+}
+function getRegDots(W,H,artBounds,sheetIndex,sheetCount){
   // Place reg dots 1/4" around the perimeter of the art group
-  const pad=0.25;
+  // sheetIndex (0-based, unique sheets) moves the 2nd dot in even fractions of its span (v14) so a print sheet only
+  // matches its own cut file. The SAME pattern is used on print, back, print+die, OPW, preview, comp and cut.
+  const pad=0.25, n=sheetCount||sheets.length||1;
   if(artBounds){
     const ax=artBounds.x-pad, ay=artBounds.y-pad;
     const ax2=artBounds.x2+pad, ay2=artBounds.y2+pad;
     return[
-      {x:ax,y:ay},{x:ax+3.0,y:ay},{x:ax2,y:ay},
+      {x:ax,y:ay},{x:regMovingX(ax,ax2,sheetIndex,n),y:ay},{x:ax2,y:ay},
       {x:ax,y:ay2},{x:ax2,y:ay2}
     ];
   }
   // Fallback: old behavior at sheet edges
-  const i=.375,g=3.0;return[{x:i,y:i},{x:i+g,y:i},{x:W-i,y:i},{x:i,y:H-i},{x:W-i,y:H-i}];
+  const i=.375,g=3.0;return[{x:i,y:i},{x:regMovingX(i,W-i,sheetIndex,n),y:i},{x:W-i,y:i},{x:i,y:H-i},{x:W-i,y:H-i}];
 }
 function getHickeys(W,H){
   const sz=HICKEY_SIZE,dp=HICKEY_DEPTH,off=HICKEY_OFFSET;
@@ -3789,7 +3822,7 @@ function drawPreview(){
     if(sheet.smart && typeof swDrawNorth==='function') swDrawNorth(ctx,x,y,w,h,swRotOf(p));
   }
   const artBounds=getArtGroupBounds(sheet,s.margin);
-  ctx.fillStyle='#1d1d1f';for(const d of getRegDots(s.stockW,s.stockH,artBounds)){ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,Math.max(2,REG_R/PTS*scale),0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#1d1d1f';for(const d of getRegDots(s.stockW,s.stockH,artBounds,viewSheet)){ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,Math.max(2,REG_R/PTS*scale),0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='#1d1d1f';for(const h of getHickeys(s.stockW,s.stockH)){ctx.beginPath();ctx.moveTo(h.x1*scale,h.y1*scale);ctx.lineTo(h.x2*scale,h.y2*scale);ctx.lineTo(h.x3*scale,h.y3*scale);ctx.closePath();ctx.fill();}
   // Slug centered below art group bottom, 1/4" down (corners have reg dots, center is clear)
   const slugY=artBounds.y2+0.25;
@@ -3811,7 +3844,7 @@ function buildSlug(s,si,side){
     p.push(side+' -- '+(isTumble?'Tumble':'Turn'));
   }
   const pq=sheets[si]?sheets[si].printQty||1:sheetPrintQty;
-  p.push('Print '+pq+' times');
+  p.push(printNote(pq)); // v13: 'PRINT 3 SHEETS'
   if(sheets.length>1)p.push('Sheet '+(si+1)+' of '+sheets.length);
   return p.join('  |  ');
 }
@@ -4442,7 +4475,7 @@ function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
   const wantRegDots=!(opts&&opts.skipRegDots)&&el('regDotsChk')&&el('regDotsChk').checked;
   const regOnThisSide=regDotsSide==='both'||(sideLabel==='Back'&&regDotsSide==='back')||(sideLabel!=='Back'&&regDotsSide==='face')||(sideLabel==='OPW');
   if(wantRegDots&&regOnThisSide){
-    const dots=getRegDots(s.stockW,s.stockH,artBounds);
+    const dots=getRegDots(s.stockW,s.stockH,artBounds,si);
     if(sideLabel==='Back'){
       // Mirror dot positions along flip axis for back side
       for(const d of dots){
@@ -4633,23 +4666,20 @@ function exportCutPDF(){
       }
     }
     const ab=getArtGroupBounds(sheet,s.margin);
-    const dots=getRegDots(s.stockW,s.stockH,ab).map(d=>({cx:d.x*PTS,cy:Hp-d.y*PTS}));
-    // Shift one reg dot per sheet to prevent wrong cut file usage.
-    // Move the second dot (top-left area) by sheetIndex * 1.5" along X.
-    // Each sheet's cut file has a uniquely positioned dot pattern.
-    if(dots.length>1){
-      dots[1].cx += sheetIndex * 1.5 * PTS;
-    }
-    return{cuts,dots};
+    // v13: same per-sheet dot pattern as the print / OPW sheets (getRegDots moves the 2nd dot to its fraction k/N of the span)
+    const dots=getRegDots(s.stockW,s.stockH,ab,sheetIndex).map(d=>({cx:d.x*PTS,cy:Hp-d.y*PTS}));
+    return{cuts,dots,printQty:sheet.printQty||1};
   });
   // Download one 1-page Cut PDF per press sheet (Zünd loads one file per sheet)
   const base=fileName(s);
+  // v13: identical sheets were merged, so one cut file per UNIQUE sheet; the name carries the print count
+  const qtag=q=>q>1?'_print'+q+'x':'';
   if(sd.length===1){
-    download(buildCutPDF(sd,Wp,Hp),base+'_Cut.pdf');
+    download(buildCutPDF(sd,Wp,Hp),base+'_Cut'+qtag(sd[0].printQty)+'.pdf');
   }else{
     for(let i=0;i<sd.length;i++){
       const one=buildCutPDF([sd[i]],Wp,Hp);
-      download(one,base+'_Cut_Sheet'+(i+1)+'of'+sd.length+'.pdf');
+      download(one,base+'_Cut_Sheet'+(i+1)+'of'+sd.length+qtag(sd[i].printQty)+'.pdf');
     }
   }
 }
@@ -5226,7 +5256,7 @@ async function exportPressPreview(){
 
       // Reg dots — sized to canvas
       ctx.fillStyle='#1d1d1f';
-      for(const d of getRegDots(s.stockW,s.stockH,artBounds)){
+      for(const d of getRegDots(s.stockW,s.stockH,artBounds,si)){
         ctx.beginPath();ctx.arc(d.x*D,d.y*D,Math.max(3,dpi/24),0,Math.PI*2);ctx.fill();
       }
 
@@ -5290,12 +5320,19 @@ async function exportPressPreview(){
         const isTumble=isLandscape?(s.flipAxis==='vertical'):(s.flipAxis==='horizontal');
         slugParts.push(`Double-sided ${isTumble?'Tumble':'Turn'}`);
       }
-      slugParts.push(`Print ${sheet.printQty||1}x`);
+      slugParts.push(printNote(sheet.printQty));
       if(sheets.length>1) slugParts.push(`Sheet ${si+1} of ${sheets.length}`);
       const fullSlug=slugParts.join('  |  ');
 
       const slugW=fontB.widthOfTextAtSize(fullSlug,slugSize);
       page.drawText(fullSlug,{x:(pgW-slugW)/2,y:pgH-topMargin-slugSize,size:slugSize,font:fontB,color:PDFLib.cmyk(0,0,0,1)});
+      // v13: big, boxed print-quantity note so nobody has to read the slug to know how many sheets to run
+      {
+        const nt=printNote(sheet.printQty)+(sheets.length>1?'  \u2022  SHEET '+(si+1)+' OF '+sheets.length:''), ns=14;
+        const nw=fontB.widthOfTextAtSize(nt,ns), nx=pgW-sMargin-nw-8, ny=pgH-topMargin-slugSize-ns-8;
+        page.drawRectangle({x:nx-6,y:ny-5,width:nw+12,height:ns+10,borderColor:PDFLib.cmyk(0,0,0,1),borderWidth:1.5,color:PDFLib.cmyk(0,0,0,0)});
+        page.drawText(nt,{x:nx,y:ny,size:ns,font:fontB,color:PDFLib.cmyk(0,0,0,1)});
+      }
 
       // "PRESS PREVIEW — NOT FOR PRODUCTION" watermark at bottom
       const wmSize=6;
@@ -5422,8 +5459,8 @@ async function opwPdfToTiffs(pdfBytes,s,btn){
     const r=await SpotSep.renderPageGray(pdfjsLib,pdfBytes,i,OPW_TIFF_DPI,{width:W,height:H,
       onProgress:fr=>{btn.textContent=`Rendering OPW ${n>1?(i+1)+'/'+n+' ':''}${Math.round(fr*100)}%`;}});
     btn.textContent='Writing TIFF...';
-    const tif=SpotSep.encodeGrayTiff(r.gray,r.w,r.h,OPW_TIFF_DPI,'Smart Imposer v11');
-    downloadBlob(tif,fileName(s)+'_OPW'+(n>1?'_sheet'+(i+1):'')+'.tif','image/tiff');
+    const tif=SpotSep.encodeGrayTiff(r.gray,r.w,r.h,OPW_TIFF_DPI,'Smart Imposer v14');
+    downloadBlob(tif,fileName(s)+'_OPW'+(n>1?'_sheet'+(i+1):'')+((sheets[i]&&sheets[i].printQty>1)?'_print'+sheets[i].printQty+'x':'')+'.tif','image/tiff');
     await new Promise(res=>setTimeout(res,400));
   }
 }
@@ -5897,7 +5934,7 @@ function swSheetCalcHtml(cand) {
   const info = cand.smartInfo, per = {};
   for (const p of cand.placed) per[p.swProduct] = (per[p.swProduct] || 0) + 1;
   const lines = info.products.map((pr, i) => `${swEsc(swProdName(pr))}: ${per[i] || 0}/sheet → ${(per[i] || 0) * info.T} (ordered ${pr.qty})`);
-  return `<b>Smart ${info.flip === 'vertical' ? 'Left/Right' : 'Top/Bottom'}</b>: <b>${cand.count}</b> per sheet × <b>Print ${info.T} times</b>, same file on both sides<br><span style="font-size:12px">${lines.join(' · ')}</span>`;
+  return `<b>Smart ${info.flip === 'vertical' ? 'Left/Right' : 'Top/Bottom'}</b>: <b>${cand.count}</b> per sheet × <b>PRINT ${info.T} SHEET${info.T===1?'':'S'}</b>, same file on both sides<br><span style="font-size:12px">${lines.join(' · ')}</span>`;
 }
 
 </script>
