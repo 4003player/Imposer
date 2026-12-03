@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
+<!-- smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1583,6 +1583,7 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
       <button class="btn btn-primary" id="printDieBtn" style="display:none;background:#6366f1">Download Print+Die PDF</button>
       <label id="regDotsLabel" style="display:none;font-size:12px;color:#666;align-self:center;gap:4px;cursor:pointer;user-select:none"><input type="checkbox" id="regDotsChk" checked style="cursor:pointer"> Reg dots</label>
       <button class="btn btn-white" id="opwBtn" style="display:none" title="Grayscale TIFF, 150 dpi, one file per sheet. Black = white ink. (Alt/Option-click: vector PDF)">Download OPW TIFF</button>
+      <button class="btn btn-white" id="floodBtn" title="White flood plate: 8-bit grayscale TIFF, 150 dpi, same size as the OPW plate, black = white ink. A solid box 1/4&quot; around the registration dots, clipped to the press sheet. One file per unique sheet (lines up on face and back).">White Flood Plate</button>
       <button class="btn btn-cut" id="cutBtn">Download Cut PDF</button>
       <button class="btn" id="pressPreviewBtn" style="background:#8b5cf6;color:#fff">⬇ Press Preview (8.5×14)</button>
       <button class="btn" id="fitSheetBtn" style="background:#6b7280;color:#fff" onclick="fitSheetToLayout()">Fit Sheet to Layout</button>
@@ -1590,6 +1591,11 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
     <div id="markOptions" style="display:none;margin-top:8px;text-align:center;font-size:12px;color:#666">
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeSlug" checked> Slug</label>
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeHickeys" checked> Hickeys</label>
+      <span id="zundOptions" style="white-space:nowrap" title="When the dots span more than the Zünd bed length, extra dot pairs are added along both long edges so the Zünd can read dots while the sheet advances. Max spacing is limited to half the bed minus 5 inches, so every bed-length window holds at least 2 pairs.">
+        <label style="margin-right:8px;user-select:none">Zünd bed (in) <input type="number" id="zundBed" value="120" min="20" step="1" style="width:64px;padding:3px 6px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit" onchange="v19ZundChanged()"></label>
+        <label style="margin-right:8px;user-select:none">Max dot spacing (in) <input type="number" id="zundGap" value="50" min="10" step="1" style="width:64px;padding:3px 6px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit" onchange="v19ZundChanged()"></label>
+      </span>
+      <div id="zundDotInfo" style="margin-top:4px;font-size:12px;color:#6366f1"></div>
     </div>
     <div id="dieSideOptions" style="display:none;margin-top:6px;text-align:center;font-size:12px;color:#666">
       <label style="margin-right:12px;user-select:none">Die lines on:
@@ -3973,6 +3979,30 @@ function regMovingX(x0,x1,idx,n){
   if(n===1) return home;
   return home+(end-home)*idx/n;
 }
+/* v19: Zünd bed reading. The Zünd bed is 120" long (setting). When the dot box is longer than the bed in either direction, the sheet is
+   advanced across the bed, so extra registration dot PAIRS are added along the length, one dot on each of the two long edges, at the
+   same 1/4" offset from the art as the corner dots. Spacing is even: gap = length / ceil(length / maxGap).
+   Any bed-length window then holds at least 2 pairs (4 dots) as long as 2 x maxGap <= bed length (maxGap is kept to bed/2 - 5"). */
+function v19ZundSettings(){
+  let bed=numVal('zundBed',120), gap=numVal('zundGap',50);
+  if(!(bed>=20)) bed=120;
+  const capGap=Math.max(10,bed/2-5);
+  if(!(gap>=10)) gap=Math.min(50,capGap);
+  gap=Math.min(gap,capGap);
+  return {bed,gap};
+}
+/* positions (in inches, along one axis) of the pairs between the two corner dots; lo..hi = corner dot centres; avoid = x of a dot on the edge to keep clear of */
+function v19ZundPositions(lo,hi,avoid){
+  const z=v19ZundSettings(), L=hi-lo;
+  if(!(L>z.bed+1e-9)) return [];
+  const nInt=Math.ceil(L/z.gap-1e-9), g=L/nInt, out=[];
+  for(let k=1;k<nInt;k++){
+    let p=lo+k*g;
+    if(avoid!==undefined&&avoid!==null&&Math.abs(p-avoid)<0.5) p=avoid+(p>=avoid?0.5:-0.5); // keep clear of the sheet-marker dot (never moves it)
+    out.push(p);
+  }
+  return out;
+}
 function getRegDots(W,H,artBounds,sheetIndex,sheetCount){
   // Place reg dots 1/4" around the perimeter of the art group
   // sheetIndex (0-based, unique sheets) moves the 2nd dot in even fractions of its span (v14) so a print sheet only
@@ -3981,10 +4011,15 @@ function getRegDots(W,H,artBounds,sheetIndex,sheetCount){
   if(artBounds){
     const ax=artBounds.x-pad, ay=artBounds.y-pad;
     const ax2=artBounds.x2+pad, ay2=artBounds.y2+pad;
-    return[
-      {x:ax,y:ay},{x:regMovingX(ax,ax2,sheetIndex,n),y:ay},{x:ax2,y:ay},
+    const mx=regMovingX(ax,ax2,sheetIndex,n);
+    const dots=[
+      {x:ax,y:ay},{x:mx,y:ay},{x:ax2,y:ay},
       {x:ax,y:ay2},{x:ax2,y:ay2}
     ];
+    // v19: extra pairs along the length when the dot box is longer than the Zünd bed (nothing added otherwise: identical to v18)
+    for(const px of v19ZundPositions(ax,ax2,mx)){ dots.push({x:px,y:ay,zund:true},{x:px,y:ay2,zund:true}); }
+    for(const py of v19ZundPositions(ay,ay2,null)){ dots.push({x:ax,y:py,zund:true},{x:ax2,y:py,zund:true}); }
+    return dots;
   }
   // Fallback: old behavior at sheet edges
   const i=.375,g=3.0;return[{x:i,y:i},{x:regMovingX(i,W-i,sheetIndex,n),y:i},{x:W-i,y:i},{x:i,y:H-i},{x:W-i,y:H-i}];
@@ -4003,8 +4038,17 @@ function getHickeys(W,H){
 }
 
 /* === PREVIEW === */
+function v19ZundChanged(){ try{ if(sheets&&sheets.length){ drawPreview(); } }catch(e){} }
+function v19UpdateZundInfo(s,sheet,si){
+  const box=el('zundDotInfo'); if(!box) return;
+  const ab=getArtGroupBounds(sheet,s.margin); const d=getRegDots(s.stockW,s.stockH,ab,si);
+  const z=d.filter(x=>x.zund).length/2, zs=v19ZundSettings();
+  const lx=(ab.x2+0.25)-(ab.x-0.25), ly=(ab.y2+0.25)-(ab.y-0.25);
+  box.textContent = z>0 ? `Dots span ${fmtNum(Math.max(lx,ly))}" (Zünd bed ${fmtNum(zs.bed)}"): ${z} extra dot pair${z>1?'s':''} added along the length, spaced ${fmtNum(Math.max(lx,ly)/(z+1))}" apart.` : '';
+}
 function drawPreview(){
   const s=S(),canvas=el('preview');if(!sheets.length){canvas.width=0;return;}
+  try{ v19UpdateZundInfo(s,sheets[viewSheet]||sheets[0],viewSheet); }catch(e){}
   const sheet=sheets[viewSheet]||sheets[0],maxW=680,maxH=420,scale=Math.min(maxW/s.stockW,maxH/s.stockH);
   canvas.width=Math.ceil(s.stockW*scale);canvas.height=Math.ceil(s.stockH*scale);
   const ctx=canvas.getContext('2d');
@@ -5851,7 +5895,46 @@ async function opwPdfToTiffs(pdfBytes,s,btn){
 el('arrangeBtn').addEventListener('click',arrangeLayout);
 el('printBtn').addEventListener('click',exportPrintPDF);
 el('printDieBtn').addEventListener('click',exportPrintDiePDF);
+// v18: White flood plate — one button. Same TIFF as the OPW plate (8-bit gray, 150 dpi, full press sheet, black = white ink).
+// The flood is a solid rectangle: the bounding box of the registration-dot centres, grown 1/4" on every side, then clipped to the press sheet.
+// One file per unique sheet (same as Download OPW TIFF). After a turn or tumble the box is the same, so it lines up on the back too.
+function floodBoxInches(s, sheet, sheetIndex){
+  const ab=getArtGroupBounds(sheet,s.margin);
+  const dots=getRegDots(s.stockW,s.stockH,ab,sheetIndex);
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const d of dots){ x0=Math.min(x0,d.x); y0=Math.min(y0,d.y); x1=Math.max(x1,d.x); y1=Math.max(y1,d.y); }
+  const pad=0.25;
+  return {x0:Math.max(0,x0-pad), y0:Math.max(0,y0-pad), x1:Math.min(s.stockW,x1+pad), y1:Math.min(s.stockH,y1+pad),
+          dots, unclipped:{x0:x0-pad,y0:y0-pad,x1:x1+pad,y1:y1+pad}};
+}
+async function exportWhiteFloodPlate(){
+  if(typeof swGuardExport==='function' && !swGuardExport()) return;
+  if(!sheets.length){ alert('Arrange a layout first.'); return; }
+  const btn=el('floodBtn'); btn.disabled=true; const prev=btn.textContent; btn.textContent='Building...';
+  try{
+    const s=S(), dpi=OPW_TIFF_DPI;
+    const W=Math.round(s.stockW*dpi), H=Math.round(s.stockH*dpi);
+    const n=sheets.length;
+    for(let i=0;i<n;i++){
+      btn.textContent=n>1?('Building flood '+(i+1)+'/'+n+'...'):'Building flood...';
+      const box=floodBoxInches(s,sheets[i],i);
+      const px0=Math.max(0, Math.floor(box.x0*dpi+1e-9));
+      const py0=Math.max(0, Math.floor(box.y0*dpi+1e-9));
+      const px1=Math.min(W, Math.ceil(box.x1*dpi-1e-9));
+      const py1=Math.min(H, Math.ceil(box.y1*dpi-1e-9));
+      const gray=new Uint8Array(W*H); gray.fill(255);
+      if(px1>px0 && py1>py0){ for(let y=py0;y<py1;y++) gray.fill(0, y*W+px0, y*W+px1); }
+      const tif=SpotSep.encodeGrayTiff(gray,W,H,dpi,'Smart Imposer v18');
+      const qtag=(sheets[i]&&sheets[i].printQty>1)?'_print'+sheets[i].printQty+'x':'';
+      downloadBlob(tif,fileName(s)+'_OPW_flood'+(n>1?'_sheet'+(i+1):'')+qtag+'.tif','image/tiff');
+      await new Promise(res=>setTimeout(res,400));
+    }
+  }catch(err){ alert('White flood plate failed: '+err.message); console.error(err); }
+  btn.disabled=false; btn.textContent=prev;
+}
+
 el('opwBtn').addEventListener('click',e=>exportOPWPDF(!e.altKey)); // v9: TIFF; Alt/Option-click = vector PDF
+el('floodBtn').addEventListener('click',exportWhiteFloodPlate); // v18
 el('cutBtn').addEventListener('click',exportCutPDF);
 el('pressPreviewBtn').addEventListener('click',exportPressPreview);
 
