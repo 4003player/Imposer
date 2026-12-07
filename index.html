@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
+<!-- smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1596,6 +1596,7 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
         <label style="margin-right:8px;user-select:none">Max dot spacing (in) <input type="number" id="zundGap" value="50" min="10" step="1" style="width:64px;padding:3px 6px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit" onchange="v19ZundChanged()"></label>
       </span>
       <div id="zundDotInfo" style="margin-top:4px;font-size:12px;color:#6366f1"></div>
+      <div id="marksFitInfo" style="margin-top:4px;font-size:12px"></div>
     </div>
     <div id="dieSideOptions" style="display:none;margin-top:6px;text-align:center;font-size:12px;color:#666">
       <label style="margin-right:12px;user-select:none">Die lines on:
@@ -4003,22 +4004,47 @@ function v19ZundPositions(lo,hi,avoid){
   }
   return out;
 }
+/* v21: smart dots. Standard pattern = v19/v20 (dots 1/4" outside the art group). If any standard dot would fall off the sheet or be clipped
+   (art tight to the sheet) the SAME kind of pattern (4 corner dots + the moving sheet-marker dot, so the Zünd can still orient it) is rebuilt in the margins that have room:
+     'sides'  top/bottom edges have no room -> the corner dots run down the left and right sides, spread over the full sheet height (marker dot moves down the left column)
+     'ends'   left/right edges have no room -> the corner dots run along the top and bottom, spread over the full sheet width (marker dot moves along the top row)
+     'strip-*' neither works -> the pattern is built inside the single biggest free strip (left/right/top/bottom)
+   Every output (Print, Print+Die, Cut, OPW, back, previews, White Flood) calls this one function, so all dots are identical everywhere.
+   The returned array carries .v21 = mode label ('' for the standard pattern) and .v21ok = false only if no valid spot exists anywhere. */
+const V21_OK=0.145, V21_E=0.16, V21_CL=0.16;
+function v21DotValid(W,H,ab,x,y){
+  const r=REG_R/PTS+0.03;
+  if(x<V21_OK||x>W-V21_OK||y<V21_OK||y>H-V21_OK) return false;
+  if(ab&&x>ab.x-r&&x<ab.x2+r&&y>ab.y-r&&y<ab.y2+r) return false;
+  return true;
+}
 function getRegDots(W,H,artBounds,sheetIndex,sheetCount){
-  // Place reg dots 1/4" around the perimeter of the art group
-  // sheetIndex (0-based, unique sheets) moves the 2nd dot in even fractions of its span (v14) so a print sheet only
-  // matches its own cut file. The SAME pattern is used on print, back, print+die, OPW, preview, comp and cut.
   const pad=0.25, n=sheetCount||sheets.length||1;
   if(artBounds){
-    const ax=artBounds.x-pad, ay=artBounds.y-pad;
-    const ax2=artBounds.x2+pad, ay2=artBounds.y2+pad;
-    const mx=regMovingX(ax,ax2,sheetIndex,n);
-    const dots=[
-      {x:ax,y:ay},{x:mx,y:ay},{x:ax2,y:ay},
-      {x:ax,y:ay2},{x:ax2,y:ay2}
-    ];
-    // v19: extra pairs along the length when the dot box is longer than the Zünd bed (nothing added otherwise: identical to v18)
-    for(const px of v19ZundPositions(ax,ax2,mx)){ dots.push({x:px,y:ay,zund:true},{x:px,y:ay2,zund:true}); }
-    for(const py of v19ZundPositions(ay,ay2,null)){ dots.push({x:ax,y:py,zund:true},{x:ax2,y:py,zund:true}); }
+    const ax=artBounds.x-pad, ay=artBounds.y-pad, ax2=artBounds.x2+pad, ay2=artBounds.y2+pad;
+    const inx=v=>v>=V21_OK&&v<=W-V21_OK, iny=v=>v>=V21_OK&&v<=H-V21_OK;
+    const fitL=inx(ax), fitR=inx(ax2), fitT=iny(ay), fitB=iny(ay2);
+    let x0=ax,x1=ax2,y0=ay,y1=ay2,axis='x',mode='',ok=true;
+    if(fitL&&fitR&&fitT&&fitB){ /* standard */ }
+    else if(fitL&&fitR){ y0=fitT?ay:V21_E; y1=fitB?ay2:H-V21_E; axis='y'; mode='sides'; }   // only the clipped end moves out to the free margin
+    else if(fitT&&fitB){ x0=fitL?ax:V21_E; x1=fitR?ax2:W-V21_E; axis='x'; mode='ends'; }
+    else{
+      const st=[
+        {m:'strip-left', t:(artBounds.x-V21_CL)-V21_E, x0:V21_E,x1:artBounds.x-V21_CL,y0:V21_E,y1:H-V21_E,ax:'y'},
+        {m:'strip-right',t:(W-V21_E)-(artBounds.x2+V21_CL), x0:artBounds.x2+V21_CL,x1:W-V21_E,y0:V21_E,y1:H-V21_E,ax:'y'},
+        {m:'strip-top',  t:(artBounds.y-V21_CL)-V21_E, x0:V21_E,x1:W-V21_E,y0:V21_E,y1:artBounds.y-V21_CL,ax:'x'},
+        {m:'strip-bottom',t:(H-V21_E)-(artBounds.y2+V21_CL), x0:V21_E,x1:W-V21_E,y0:artBounds.y2+V21_CL,y1:H-V21_E,ax:'x'}
+      ].sort((a,b)=>b.t-a.t)[0];
+      if(st.t>=0.5){ x0=st.x0;x1=st.x1;y0=st.y0;y1=st.y1;axis=st.ax;mode=st.m; } else { ok=false; }
+    }
+    let dots, mpos;
+    if(axis==='x'){ mpos=regMovingX(x0,x1,sheetIndex,n); dots=[{x:x0,y:y0},{x:mpos,y:y0},{x:x1,y:y0},{x:x0,y:y1},{x:x1,y:y1}]; }
+    else          { mpos=regMovingX(y0,y1,sheetIndex,n); dots=[{x:x0,y:y0},{x:x1,y:y0},{x:x0,y:mpos},{x:x0,y:y1},{x:x1,y:y1}]; }
+    // v19: extra pairs along the length when the dot box is longer than the Zünd bed. Standard pattern: exactly as v19. Moved pattern: same logic, but only where the spot is free.
+    const keep=(d)=>mode===''||v21DotValid(W,H,artBounds,d.x,d.y);
+    for(const px of v19ZundPositions(x0,x1,axis==='x'?mpos:null)){ const a={x:px,y:y0,zund:true}, b={x:px,y:y1,zund:true}; if(keep(a)&&keep(b)) dots.push(a,b); }
+    for(const py of v19ZundPositions(y0,y1,axis==='y'?mpos:null)){ const a={x:x0,y:py,zund:true}, b={x:x1,y:py,zund:true}; if(keep(a)&&keep(b)) dots.push(a,b); }
+    dots.v21=mode; dots.v21ok=ok;
     return dots;
   }
   // Fallback: old behavior at sheet edges
@@ -4043,7 +4069,7 @@ function v19UpdateZundInfo(s,sheet,si){
   const box=el('zundDotInfo'); if(!box) return;
   const ab=getArtGroupBounds(sheet,s.margin); const d=getRegDots(s.stockW,s.stockH,ab,si);
   const z=d.filter(x=>x.zund).length/2, zs=v19ZundSettings();
-  const lx=(ab.x2+0.25)-(ab.x-0.25), ly=(ab.y2+0.25)-(ab.y-0.25);
+  const bd=d.filter(x=>!x.zund), lx=Math.max(...bd.map(x=>x.x))-Math.min(...bd.map(x=>x.x)), ly=Math.max(...bd.map(x=>x.y))-Math.min(...bd.map(x=>x.y));
   box.textContent = z>0 ? `Dots span ${fmtNum(Math.max(lx,ly))}" (Zünd bed ${fmtNum(zs.bed)}"): ${z} extra dot pair${z>1?'s':''} added along the length, spaced ${fmtNum(Math.max(lx,ly)/(z+1))}" apart.` : '';
 }
 function drawPreview(){
@@ -4076,11 +4102,16 @@ function drawPreview(){
   const artBounds=getArtGroupBounds(sheet,s.margin);
   ctx.fillStyle='#1d1d1f';for(const d of getRegDots(s.stockW,s.stockH,artBounds,viewSheet)){ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,Math.max(2,REG_R/PTS*scale),0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='#1d1d1f';for(const h of getHickeys(s.stockW,s.stockH)){ctx.beginPath();ctx.moveTo(h.x1*scale,h.y1*scale);ctx.lineTo(h.x2*scale,h.y2*scale);ctx.lineTo(h.x3*scale,h.y3*scale);ctx.closePath();ctx.fill();}
-  // Slug centered below art group bottom, 1/4" down (corners have reg dots, center is clear)
-  const slugY=artBounds.y2+0.25;
-  const slugCenterX=artBounds.x + artBounds.w/2;
-  ctx.fillStyle='#666';ctx.font=`bold ${Math.max(7,12*scale)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';
-  ctx.fillText(buildSlug(s,viewSheet,viewSide==='back'?'Back':'Face'),slugCenterX*scale,slugY*scale);
+  // v20: slug drawn in the same place and at the same real size as the PDF (it used to be drawn 12 inches tall, so it looked cut off)
+  {
+    const stext=buildSlug(s,viewSheet,viewSide==='back'?'Back':'Face');
+    const plan=v20SlugPlan(s.stockW,s.stockH,artBounds,stext,(tx,sz)=>v20Measure(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,viewSheet));
+    ctx.fillStyle='#666';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    if(plan&&plan.mode==='h'){ ctx.font=`bold ${plan.size/PTS*scale}px Roboto, sans-serif`; ctx.fillText(stext,plan.cx*scale,plan.baseTop*scale); }
+    else if(plan&&plan.mode==='v'){ ctx.save(); ctx.translate((plan.cx+plan.size*0.345/PTS)*scale,plan.cy*scale); ctx.rotate(-Math.PI/2); ctx.font=`bold ${plan.size/PTS*scale}px Roboto, sans-serif`; ctx.fillText(stext,0,0); ctx.restore(); }
+    else if(plan&&plan.mode==='old'){ const slugY=artBounds.y2+0.25, slugCenterX=artBounds.x+artBounds.w/2; ctx.font=`bold ${Math.max(7,24/PTS*scale)}px sans-serif`;ctx.textBaseline='top'; ctx.fillText(stext,slugCenterX*scale,slugY*scale); }
+  }
+  try{ v20UpdateFitInfo(s,sheet,viewSheet); }catch(e){}
   const nav=el('sheetNav');let nh='';
   if(sheets.length>1)nh+=`Sheet ${viewSheet+1}/${sheets.length} <button onclick="prevSheet()">&#9664;</button><button onclick="nextSheet()">&#9654;</button>`;
   if(s.doubleSided)nh+=` <button onclick="toggleSide()" style="font-weight:600">${viewSide==='face'?'Show Back':'Show Face'}</button>`;
@@ -4897,6 +4928,85 @@ function drawItem(page,c,x,y,p,Wp,Hp,rotate180,isBack,flipAxis){
   page.pushOperators(PDFLib.popGraphicsState());
 }
 
+
+/* v20: where the slug goes. v19 always put it 1/4" below the art group at 24 pt, so when the art (nearly) fills the sheet the slug
+   landed below the sheet edge and silently disappeared. Now: below the art at 24 pt if it fits (identical to v19); otherwise above,
+   then left/right (turned 90 deg), shrinking the type (down to 6 pt) to fit the room that exists. Returns null if there is no room at all.
+   measure(text,size) returns the text width in points. All numbers are inches in stock coordinates (origin top-left). */
+const V20_SLUG_PT=24, V20_SLUG_MIN=6, V20_LINE=1.22; // a line of type needs about 1.22 x its size in height (ascender+descender)
+function v20SlugPlan(W,H,ab,text,measure,dots){
+  if(!ab||!(ab.w>0)) return {mode:'old'};
+  const edge=0.04, S=V20_SLUG_PT, L=V20_LINE, wFull=measure(text,S)/PTS, relocated=!!(dots&&dots.v21);
+  const hit=(x0,y0,x1,y1)=>relocated&&dots.some(d=>d.x+0.175>x0&&d.x-0.175<x1&&d.y+0.175>y0&&d.y-0.175<y1);   // v21: never sit on a (moved) dot
+  const cxA=ab.x+ab.w/2, cyA=ab.y+(ab.y2-ab.y)/2, cands=[];
+  const sizeH=(rw,rh)=>(rw>0&&rh>0)?Math.min(S,rh*PTS/L,S*rw/wFull):0;     // horizontal text in a rw x rh inch area
+  const sizeV=(rw,rh)=>(rw>0&&rh>0)?Math.min(S,rw*PTS/L,S*rh/wFull):0;     // text turned 90 deg
+  // strips (inches): below / above the art, and the left / right ends (kept clear of the dots that sit 1/4" off the art)
+  const R={ below:{x0:0.1,x1:W-0.1,y0:ab.y2+0.25,y1:H-edge}, above:{x0:0.1,x1:W-0.1,y0:edge,y1:ab.y-0.25},
+            left:{x0:edge,x1:ab.x-0.25-0.125-0.03,y0:0.1,y1:H-0.1}, right:{x0:ab.x2+0.25+0.125+0.03,x1:W-edge,y0:0.1,y1:H-0.1} };
+  for(const side of ['below','above','left','right']){
+    const r=R[side], rw=r.x1-r.x0, rh=r.y1-r.y0, area=Math.max(0,rw)*Math.max(0,rh);
+    // horizontal text
+    let sz=sizeH(rw,rh);
+    if(sz>0){
+      const w=measure(text,sz)/PTS, box=sz*L/PTS;
+      let cx,baseTop;
+      if(side==='below'||side==='above'){
+        cx=Math.min(Math.max(cxA,r.x0+w/2),r.x1-w/2);
+        const top= side==='below' ? (sz>=S-1e-6 ? r.y0 : r.y0+Math.max(0,(rh-box)/2)) : r.y0+Math.max(0,(rh-box)/2);
+        baseTop=top+sz/PTS;
+      } else {
+        cx=(r.x0+r.x1)/2; const cy=Math.min(Math.max(cyA,r.y0+box/2),r.y1-box/2); baseTop=cy+0.345*sz/PTS;
+      }
+      const top=baseTop-sz/PTS, bot=top+box;
+      if(!hit(cx-w/2,top,cx+w/2,bot)) cands.push({mode:'h',side,size:sz,cx,baseTop,w,area:area});
+    }
+    // turned text (side strips only)
+    if(side==='left'||side==='right'){
+      sz=sizeV(rw,rh);
+      if(sz>0){
+        const w=measure(text,sz)/PTS, cx=(r.x0+r.x1)/2, cy=Math.min(Math.max(cyA,r.y0+w/2),r.y1-w/2), box=sz*L/PTS;
+        if(!hit(cx-box/2,cy-w/2,cx+box/2,cy+w/2)) cands.push({mode:'v',side,size:sz,cx,cy,w,area:area*0.9});
+      }
+    }
+  }
+  const full=c=>c.size>=S-1e-6;
+  let best=cands.find(c=>c.mode==='h'&&c.side==='below'&&full(c));                         // v19/v20 spot, if it fits at full size
+  if(!best){ const f=cands.filter(full).sort((a,b)=>b.area-a.area); if(f.length) best=f[0]; }  // else the biggest free area (sheet ends / sides) at full size
+  if(!best){ for(const c of cands){ if(!best||c.size>best.size+1e-6) best=c; } }             // else the one that allows the largest type
+  if(!best||best.size<V20_SLUG_MIN) return null;
+  return best;
+}
+/* v20: do the dots and slug physically fit on this sheet? Returns a list of plain-English problems (empty = all fine). */
+function v20FitProblems(s,sheet,si){
+  const out=[]; if(!sheet) return out;
+  const ab=getArtGroupBounds(sheet,s.margin); if(!(ab.w>0)) return out;
+  const d=getRegDots(s.stockW,s.stockH,ab,si), r=REG_R/PTS;
+  const clipped=d.filter(p=>p.x-r<-0.005||p.y-r<-0.005||p.x+r>s.stockW+0.005||p.y+r>s.stockH+0.005).length;
+  if(clipped||d.v21ok===false) out.push(`${clipped||'Some'} of the ${d.length} registration dots fall off the sheet edge and there is no free margin to move them to. Leave at least 3/8" between the art and one sheet edge (about 1" is better), or use a bigger sheet.`);
+  else if(d.v21){ const w={sides:'down the left and right sides of the sheet',ends:'along the top and bottom of the sheet'}[d.v21]||('into the '+d.v21.replace('strip-','')+' margin'); out.push(`The art is tight to the sheet, so the dots were moved ${w} where there is room (the Cut file uses the same spots).`); }
+  if(el('includeSlug')&&el('includeSlug').checked){
+    const t=buildSlug(s,si,'Face'), plan=v20SlugPlan(s.stockW,s.stockH,ab,t,(tx,sz)=>v20Measure(tx,sz),d);
+    if(plan===null) out.push('There is no room for the slug (job info text) anywhere on this sheet. Leave about 1/2" free on one side of the art, or use a bigger sheet.');
+    else if(plan.mode!=='old'&&(plan.side!=='below'||plan.size<V20_SLUG_PT-1e-6)) out.push(`The art nearly fills the sheet, so the slug was moved to the ${plan.side} of the art${plan.size<V20_SLUG_PT-1e-6?' and made smaller ('+(Math.round(plan.size*10)/10)+' pt)':''}.`);
+  }
+  return out;
+}
+let _v20cv=null;
+function v20Measure(text,size){ // text width in points (browser bold sans; the PDF export measures with the embedded font instead)
+  if(!_v20cv) _v20cv=document.createElement('canvas').getContext('2d');
+  _v20cv.font='bold 100px Roboto, Helvetica, Arial, sans-serif';
+  return _v20cv.measureText(text).width*size/100;
+}
+let _v20alertT=0;
+function v20WarnOnce(msg){ console.warn('v20 marks: '+msg); const t=Date.now(); if(t-_v20alertT>4000){ _v20alertT=t; try{ alert('⚠ Marks warning\n\n'+msg); }catch(e){} } }
+function v20UpdateFitInfo(s,sheet,si){
+  const box=el('marksFitInfo'); if(!box) return;
+  let p=[]; try{ p=v20FitProblems(s,sheet,si); }catch(e){}
+  const bad=p.filter(x=>!/ moved |was moved to the/.test(x)), note=p.filter(x=>/ moved |was moved to the/.test(x));
+  box.innerHTML = bad.map(x=>'<div style="color:#c62828;font-weight:600">⚠ '+x+'</div>').join('') + note.map(x=>'<div style="color:#b26a00">ℹ '+x+'</div>').join('');
+}
+
 function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
   const black=PDFLib.cmyk(0,0,0,1);
   const doSlug=!(opts&&opts.skipSlug)&&el('includeSlug').checked;
@@ -4928,18 +5038,29 @@ function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
 
   // Slug is drawn OUTSIDE the hickey clip — it goes near the art group, not in the margin strip
   if(doSlug){
-    // Slug text at 24pt, centered below art group (1/4" down, clear of corner dots)
+    // v20: slug 1/4" below the art group at 24pt as before; if there is no room there it moves to the side with room / shrinks (see v20SlugPlan)
     const slugSize=24;
     if(artBounds){
-      const slugCenterX=artBounds.x*PTS + artBounds.w*PTS/2;
-      const slugY=Hp-(artBounds.y2+0.25)*PTS-slugSize;
       const slugText=buildSlug(s,si,sideLabel);
-      const slugWidth=font.widthOfTextAtSize(slugText,slugSize);
-      page.drawText(slugText,{x:slugCenterX-slugWidth/2,y:slugY,size:slugSize,font,color:black});
+      const plan=v20SlugPlan(s.stockW,s.stockH,artBounds,slugText,(tx,sz)=>font.widthOfTextAtSize(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,si));
+      if(plan===null){ v20WarnOnce('There is no room for the slug (job info text) on this sheet, so it was left off. Leave about 1/2" free on one side of the art, or use a bigger sheet.'); }
+      else if(plan.mode==='h'){
+        const tw=font.widthOfTextAtSize(slugText,plan.size);
+        page.drawText(slugText,{x:plan.cx*PTS-tw/2,y:Hp-plan.baseTop*PTS,size:plan.size,font,color:black});
+      } else if(plan.mode==='v'){
+        const tw=font.widthOfTextAtSize(slugText,plan.size);
+        page.drawText(slugText,{x:plan.cx*PTS+plan.size*0.345,y:Hp-(plan.cy*PTS+tw/2),size:plan.size,font,color:black,rotate:PDFLib.degrees(90)});
+      } else {
+        const slugCenterX=artBounds.x*PTS + artBounds.w*PTS/2;
+        const slugY=Hp-(artBounds.y2+0.25)*PTS-slugSize;
+        const slugWidth=font.widthOfTextAtSize(slugText,slugSize);
+        page.drawText(slugText,{x:slugCenterX-slugWidth/2,y:slugY,size:slugSize,font,color:black});
+      }
     } else {
       page.drawText(buildSlug(s,si,sideLabel),{x:4.0*PTS,y:Hp-mPts*0.65,size:slugSize,font,color:black});
     }
   }
+  if(artBounds&&wantRegDots&&regOnThisSide&&sideLabel!=='Back'){ try{ const fp=v20FitProblems(s,sheets[si],si).filter(x=>/fall off the sheet edge/.test(x)); if(fp.length) v20WarnOnce(fp[0]); }catch(e){} }
 
   // Hickeys are clipped to the margin strip (outside content+bleed area)
   // Using even-odd rule: full page rect + inner content rect = margin strip only
@@ -5697,13 +5818,21 @@ async function exportPressPreview(){
         ctx.closePath();ctx.fill();
       }
 
-      // Slug on canvas — below art group
-      const slugText=buildSlug(s,si,'Face');
-      ctx.fillStyle='#000';ctx.font=`bold ${Math.max(12,D/6)}px sans-serif`;
-      ctx.textAlign='center';ctx.textBaseline='top';
-      const slugY=(artBounds.y2+0.25)*D;
-      const slugCx=(artBounds.x+artBounds.w/2)*D;
-      ctx.fillText(slugText,slugCx,slugY);
+      // Slug on canvas — v21: same smart placement as the PDF (below the art as before when it fits; else the side/end with room)
+      {
+        const slugText=buildSlug(s,si,'Face');
+        const pl=v20SlugPlan(s.stockW,s.stockH,artBounds,slugText,(tx,sz)=>v20Measure(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,si));
+        ctx.fillStyle='#000';
+        if(pl&&pl.mode==='h'&&pl.side==='below'&&pl.size>=V20_SLUG_PT-1e-6||!pl||pl.mode==='old'){
+          if(pl!==null){ ctx.font=`bold ${Math.max(12,D/6)}px sans-serif`; ctx.textAlign='center';ctx.textBaseline='top';
+            ctx.fillText(slugText,(artBounds.x+artBounds.w/2)*D,(artBounds.y2+0.25)*D); }
+        } else {
+          const sz=Math.min(pl.size,12), px=Math.max(6,sz/PTS*D);
+          ctx.font=`bold ${px}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+          if(pl.mode==='h'){ ctx.fillText(slugText,pl.cx*D,pl.baseTop*D); }
+          else { ctx.save(); ctx.translate((pl.cx+sz*0.345/PTS)*D,pl.cy*D); ctx.rotate(-Math.PI/2); ctx.fillText(slugText,0,0); ctx.restore(); }
+        }
+      }
 
       // --- Convert canvas to JPEG bytes (same as Banner tool canvasToJpegBytes) ---
       const dataUrl=c.toDataURL('image/jpeg',0.92);
