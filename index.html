@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
+<!-- smart imposer qwen 23 (v22 + the file name in the slug is optional: a 'File name in slug' checkbox next to 'Slug', on by default; unticked = slug as in v21, no file names) | previous: smart imposer qwen 22 (v21 + the uploaded art file name(s) are added to the slug, after the client name / job number, on the press sheet and in the Press Preview PDF header; characters the slug fonts cannot draw are replaced by a plain equivalent or '?') | previous: smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1590,6 +1590,7 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
     </div>
     <div id="markOptions" style="display:none;margin-top:8px;text-align:center;font-size:12px;color:#666">
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeSlug" checked> Slug</label>
+      <label style="cursor:pointer;margin-right:12px;user-select:none" title="Adds the uploaded art file name(s) to the slug, after the client name / job number. Untick it when a sheet holds many different files."><input type="checkbox" id="slugFileNameChk" checked onchange="if(sheets.length)drawPreview()"> File name in slug</label>
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeHickeys" checked> Hickeys</label>
       <span id="zundOptions" style="white-space:nowrap" title="When the dots span more than the Zünd bed length, extra dot pairs are added along both long edges so the Zünd can read dots while the sheet advances. Max spacing is limited to half the bed minus 5 inches, so every bed-length window holds at least 2 pairs.">
         <label style="margin-right:8px;user-select:none">Zünd bed (in) <input type="number" id="zundBed" value="120" min="20" step="1" style="width:64px;padding:3px 6px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit" onchange="v19ZundChanged()"></label>
@@ -4118,8 +4119,53 @@ function drawPreview(){
   nav.innerHTML=nh;
 }
 
+/* v22: file name(s) of the uploaded art printed on this sheet/side, for the slug.
+   Distinct names once, in placement order, exactly as uploaded (with extension).
+   Back side: the back source that placeContent prints there (same art / common back / paired back); smart sheets print the face layout on both passes. */
+const V22_SLUG_OK=new Set(Array.from(
+  " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u00a0\u00a1\u00a2\u00a3\u00a4\u00a5\u00a6\u00a7\u00a8\u00a9\u00aa\u00ab\u00ac\u00ad\u00ae\u00af\u00b0\u00b1\u00b2\u00b3\u00b4\u00b5\u00b6\u00b7\u00b8\u00b9\u00ba\u00bb\u00bc\u00bd\u00be\u00bf"+
+  "\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u00c6\u00c7\u00c8\u00c9\u00ca\u00cb\u00cc\u00cd\u00ce\u00cf\u00d0\u00d1\u00d2\u00d3\u00d4\u00d5\u00d6\u00d7\u00d8\u00d9\u00da\u00db\u00dc\u00dd\u00de\u00df"+
+  "\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e7\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f0\u00f1\u00f2\u00f3\u00f4\u00f5\u00f6\u00f7\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00fe\u00ff"+
+  "\u0152\u0153\u02c6\u02dc\u2013\u2014\u2018\u2019\u201a\u201c\u201d\u201e\u2022\u2026\u2039\u203a\u20ac\u2122"));
+const V22_ZERO_WIDTH=/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
+function v22SafeFileName(name){ // v22: keep only characters the slug font (Roboto Bold Latin) AND the Helvetica-Bold fallback can draw
+  let t=String(name==null?'':name).replace(V22_ZERO_WIDTH,'');
+  let out='';
+  for(const ch of Array.from(t)){
+    if(V22_SLUG_OK.has(ch)){ out+=ch; continue; }
+    if(/[\t\r\n]/.test(ch)){ out+=' '; continue; }
+    let d='';
+    try{ d=ch.normalize('NFKD').replace(/\p{M}+/gu,''); }catch(e){ d=''; }
+    const chars=Array.from(d);
+    if(chars.length && chars.every(c=>V22_SLUG_OK.has(c))) out+=d; else out+='?';
+  }
+  return out.replace(/ {2,}/g,' ').trim();
+}
+function v23SlugFileNameOn(){ const c=document.getElementById('slugFileNameChk'); return !c||c.checked; } // v23: default on
+function v22SheetFileNames(si,side){
+  if(!v23SlugFileNameOn()) return ''; // v23: option off -> no file names (slug as in v21)
+  const sheet=sheets[si];
+  if(!sheet||!sheet.placements||!sheet.placements.length) return '';
+  const s=S();
+  const isBack = side==='Back' && s.doubleSided && !sheet.smart;
+  const names=[], seen=new Set();
+  const add=(nm)=>{ nm=v22SafeFileName(nm); if(nm && !seen.has(nm)){ seen.add(nm); names.push(nm); } };
+  const nameOf=(fid)=>{ const f=inputFiles.find(x=>x.id===fid); return f?f.name:''; };
+  for(const p of sheet.placements){
+    if(isBack){
+      let bk=null; try{ bk=findBackSource(p); }catch(e){ bk=null; }
+      if(!bk) continue;
+      if(bk.common){ if(commonBackData) add(commonBackData.name); }
+      else add(nameOf(bk.fileId));
+    } else add(nameOf(p.fileId));
+  }
+  return names.join(', ');
+}
+
 function buildSlug(s,si,side){
-  const p=[];if(s.jobName)p.push(s.jobName);if(s.jobNumber)p.push('#'+s.jobNumber);if(s.stockName)p.push(s.stockName);
+  const p=[];if(s.jobName)p.push(s.jobName);if(s.jobNumber)p.push('#'+s.jobNumber);
+  const v22files=v22SheetFileNames(si,side); if(v22files)p.push(v22files); // v22: uploaded art file name(s)
+  if(s.stockName)p.push(s.stockName);
   if(s.scalePercent && s.scalePercent !== 100) p.push('Scale '+s.scalePercent+'%');
   if(s.doubleSided){
     const isLandscape=s.stockW>s.stockH;
@@ -5868,6 +5914,7 @@ async function exportPressPreview(){
       const slugParts=[];
       if(s.jobName) slugParts.push(s.jobName);
       if(s.jobNumber) slugParts.push('#'+s.jobNumber);
+      { const v22files=v22SheetFileNames(si,'Face'); if(v22files) slugParts.push(v22files); } // v22: uploaded art file name(s)
       if(s.stockName) slugParts.push(s.stockName);
       slugParts.push(`${s.stockW}"x${s.stockH}"`);
       if(s.scalePercent && s.scalePercent!==100) slugParts.push(`Scale ${s.scalePercent}%`);
@@ -5880,8 +5927,11 @@ async function exportPressPreview(){
       if(sheets.length>1) slugParts.push(`Sheet ${si+1} of ${sheets.length}`);
       const fullSlug=slugParts.join('  |  ');
 
-      const slugW=fontB.widthOfTextAtSize(fullSlug,slugSize);
-      page.drawText(fullSlug,{x:(pgW-slugW)/2,y:pgH-topMargin-slugSize,size:slugSize,font:fontB,color:PDFLib.cmyk(0,0,0,1)});
+      let slugW=fontB.widthOfTextAtSize(fullSlug,slugSize);
+      let ppSlugSize=slugSize; // v22: a long slug (file names) is shrunk so it stays inside the page margins
+      const ppAvail=pgW-2*sMargin;
+      if(slugW>ppAvail){ ppSlugSize=Math.max(3.5,slugSize*ppAvail/slugW); slugW=fontB.widthOfTextAtSize(fullSlug,ppSlugSize); }
+      page.drawText(fullSlug,{x:(pgW-slugW)/2,y:pgH-topMargin-slugSize,size:ppSlugSize,font:fontB,color:PDFLib.cmyk(0,0,0,1)});
       // v13: big, boxed print-quantity note so nobody has to read the slug to know how many sheets to run
       {
         const nt=printNote(sheet.printQty)+(sheets.length>1?'  \u2022  SHEET '+(si+1)+' OF '+sheets.length:''), ns=14;
