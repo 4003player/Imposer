@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 23 (v22 + the file name in the slug is optional: a 'File name in slug' checkbox next to 'Slug', on by default; unticked = slug as in v21, no file names) | previous: smart imposer qwen 22 (v21 + the uploaded art file name(s) are added to the slug, after the client name / job number, on the press sheet and in the Press Preview PDF header; characters the slug fonts cannot draw are replaced by a plain equivalent or '?') | previous: smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
+<!-- smart imposer qwen 24 (v23 + white plates with more than one sheet download as ONE zip (one TIFF per sheet inside, same names), so the browser's 'download multiple files' block can no longer drop sheets 2+; one sheet = the plain TIFF as before) | previous: smart imposer qwen 23 (v22 + the file name in the slug is optional: a 'File name in slug' checkbox next to 'Slug', on by default; unticked = slug as in v21, no file names) | previous: smart imposer qwen 22 (v21 + the uploaded art file name(s) are added to the slug, after the client name / job number, on the press sheet and in the Press Preview PDF header; characters the slug fonts cannot draw are replaced by a plain equivalent or '?') | previous: smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1582,8 +1582,8 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
       <button class="btn btn-primary" id="printBtn">Download Print PDF</button>
       <button class="btn btn-primary" id="printDieBtn" style="display:none;background:#6366f1">Download Print+Die PDF</button>
       <label id="regDotsLabel" style="display:none;font-size:12px;color:#666;align-self:center;gap:4px;cursor:pointer;user-select:none"><input type="checkbox" id="regDotsChk" checked style="cursor:pointer"> Reg dots</label>
-      <button class="btn btn-white" id="opwBtn" style="display:none" title="Grayscale TIFF, 150 dpi, one file per sheet. Black = white ink. (Alt/Option-click: vector PDF)">Download OPW TIFF</button>
-      <button class="btn btn-white" id="floodBtn" title="White flood plate: 8-bit grayscale TIFF, 150 dpi, same size as the OPW plate, black = white ink. A solid box 1/4&quot; around the registration dots, clipped to the press sheet. One file per unique sheet (lines up on face and back).">White Flood Plate</button>
+      <button class="btn btn-white" id="opwBtn" style="display:none" title="Grayscale TIFF, 150 dpi, one TIFF per sheet. Black = white ink. More than one sheet: one .zip with a TIFF for each sheet. (Alt/Option-click: vector PDF)">Download OPW TIFF</button>
+      <button class="btn btn-white" id="floodBtn" title="White flood plate: 8-bit grayscale TIFF, 150 dpi, same size as the OPW plate, black = white ink. A solid box 1/4&quot; around the registration dots, clipped to the press sheet. One TIFF per unique sheet (lines up on face and back); more than one sheet = one .zip with a TIFF for each sheet.">White Flood Plate</button>
       <button class="btn btn-cut" id="cutBtn">Download Cut PDF</button>
       <button class="btn" id="pressPreviewBtn" style="background:#8b5cf6;color:#fff">⬇ Press Preview (8.5×14)</button>
       <button class="btn" id="fitSheetBtn" style="background:#6b7280;color:#fff" onclick="fitSheetToLayout()">Fit Sheet to Layout</button>
@@ -6057,18 +6057,55 @@ function downloadBlob(bytes,name,type){
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
 }
+// v24: tiny "stored" ZIP writer (no compression; the TIFFs are already PackBits-compressed). Runs in the page, nothing is uploaded.
+// Browsers only let a page start ONE automatic download per click; files 2+ need the "Download multiple files" Allow,
+// and if that is blocked they are dropped silently. So more than one sheet goes out as one .zip.
+const v24Crc32Table=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function v24Crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=v24Crc32Table[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function v24StoredZip(entries){ // entries: [{name, bytes:Uint8Array}] -> Uint8Array
+  const enc=new TextEncoder(), d=new Date();
+  const dosTime=((d.getHours()&31)<<11)|((d.getMinutes()&63)<<5)|((d.getSeconds()>>1)&31);
+  const dosDate=(((d.getFullYear()-1980)&127)<<9)|(((d.getMonth()+1)&15)<<5)|(d.getDate()&31);
+  const parts=[], central=[]; let off=0;
+  for(const e of entries){
+    const nm=enc.encode(e.name), data=e.bytes instanceof Uint8Array?e.bytes:new Uint8Array(e.bytes), crc=v24Crc32(data);
+    const lh=new Uint8Array(30+nm.length), lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true); lv.setUint16(8,0,true);
+    lv.setUint16(10,dosTime,true); lv.setUint16(12,dosDate,true); lv.setUint32(14,crc,true);
+    lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,nm.length,true); lv.setUint16(28,0,true); lh.set(nm,30);
+    const ch=new Uint8Array(46+nm.length), cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true);
+    cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true); cv.setUint32(16,crc,true);
+    cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true); cv.setUint16(28,nm.length,true);
+    cv.setUint32(42,off,true); ch.set(nm,46);
+    parts.push(lh,data); central.push(ch); off+=lh.length+data.length;
+    if(off>0xFFFFFFFF) throw new Error('The white plates are too big for one zip (over 4 GB).');
+  }
+  const cdSize=central.reduce((a,c)=>a+c.length,0), eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdSize,true); ev.setUint32(16,off,true);
+  const all=[...parts,...central,eocd], out=new Uint8Array(off+cdSize+22); let p=0; for(const a of all){out.set(a,p);p+=a.length;}
+  return out;
+}
+// v24: one sheet -> the TIFF as before; more than one -> one zip holding every sheet's TIFF (same per-sheet names)
+function v24SaveSheetFiles(files,zipName){
+  if(files.length===1){ downloadBlob(files[0].bytes,files[0].name,'image/tiff'); return; }
+  downloadBlob(v24StoredZip(files),zipName,'application/zip');
+}
 // Rasterise the imposed OPW sheets: 8-bit grayscale TIFF, 150 dpi, black = white ink
 async function opwPdfToTiffs(pdfBytes,s,btn){
   if(!pdfjsLib) throw new Error('The PDF renderer is still loading. Wait a few seconds and try again.');
   const n=sheets.length, W=Math.round(s.stockW*OPW_TIFF_DPI), H=Math.round(s.stockH*OPW_TIFF_DPI);
+  const files=[];
   for(let i=0;i<n;i++){
     const r=await SpotSep.renderPageGray(pdfjsLib,pdfBytes,i,OPW_TIFF_DPI,{width:W,height:H,
       onProgress:fr=>{btn.textContent=`Rendering OPW ${n>1?(i+1)+'/'+n+' ':''}${Math.round(fr*100)}%`;}});
     btn.textContent='Writing TIFF...';
     const tif=SpotSep.encodeGrayTiff(r.gray,r.w,r.h,OPW_TIFF_DPI,'Smart Imposer v14');
-    downloadBlob(tif,fileName(s)+'_OPW'+(n>1?'_sheet'+(i+1):'')+((sheets[i]&&sheets[i].printQty>1)?'_print'+sheets[i].printQty+'x':'')+'.tif','image/tiff');
-    await new Promise(res=>setTimeout(res,400));
+    files.push({bytes:tif,name:fileName(s)+'_OPW'+(n>1?'_sheet'+(i+1):'')+((sheets[i]&&sheets[i].printQty>1)?'_print'+sheets[i].printQty+'x':'')+'.tif'});
   }
+  if(n>1) btn.textContent='Writing zip...';
+  v24SaveSheetFiles(files,fileName(s)+'_OPW_'+n+'sheets.zip');
 }
 
 el('arrangeBtn').addEventListener('click',arrangeLayout);
@@ -6093,7 +6130,7 @@ async function exportWhiteFloodPlate(){
   try{
     const s=S(), dpi=OPW_TIFF_DPI;
     const W=Math.round(s.stockW*dpi), H=Math.round(s.stockH*dpi);
-    const n=sheets.length;
+    const n=sheets.length, files=[]; // v24: collected, then one TIFF (1 sheet) or one zip (2+ sheets)
     for(let i=0;i<n;i++){
       btn.textContent=n>1?('Building flood '+(i+1)+'/'+n+'...'):'Building flood...';
       const box=floodBoxInches(s,sheets[i],i);
@@ -6105,9 +6142,11 @@ async function exportWhiteFloodPlate(){
       if(px1>px0 && py1>py0){ for(let y=py0;y<py1;y++) gray.fill(0, y*W+px0, y*W+px1); }
       const tif=SpotSep.encodeGrayTiff(gray,W,H,dpi,'Smart Imposer v18');
       const qtag=(sheets[i]&&sheets[i].printQty>1)?'_print'+sheets[i].printQty+'x':'';
-      downloadBlob(tif,fileName(s)+'_OPW_flood'+(n>1?'_sheet'+(i+1):'')+qtag+'.tif','image/tiff');
-      await new Promise(res=>setTimeout(res,400));
+      files.push({bytes:tif,name:fileName(s)+'_OPW_flood'+(n>1?'_sheet'+(i+1):'')+qtag+'.tif'});
+      await new Promise(res=>setTimeout(res,0)); // let the button text repaint
     }
+    if(n>1) btn.textContent='Writing zip...';
+    v24SaveSheetFiles(files,fileName(s)+'_OPW_flood_'+n+'sheets.zip');
   }catch(err){ alert('White flood plate failed: '+err.message); console.error(err); }
   btn.disabled=false; btn.textContent=prev;
 }
