@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copyright Scott Jehlik, DBA Mad Artist Graphics -->
-<!-- smart imposer qwen 24 (v23 + white plates with more than one sheet download as ONE zip (one TIFF per sheet inside, same names), so the browser's 'download multiple files' block can no longer drop sheets 2+; one sheet = the plain TIFF as before) | previous: smart imposer qwen 23 (v22 + the file name in the slug is optional: a 'File name in slug' checkbox next to 'Slug', on by default; unticked = slug as in v21, no file names) | previous: smart imposer qwen 22 (v21 + the uploaded art file name(s) are added to the slug, after the client name / job number, on the press sheet and in the Press Preview PDF header; characters the slug fonts cannot draw are replaced by a plain equivalent or '?') | previous: smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
+<!-- smart imposer qwen 26 (v25 + 'Cut from back': the sheet is cut face-down; reg dots (incl. extra Zünd dots) print only on the back, exactly behind their face spots; the Cut PDF is the face cut mirrored across the chosen Flip (Top/Bottom or Left/Right) with matching dots; single-sided jobs get a back plate with dots + slug (+ barcode); remembered in this browser; off = v25 output) | previous: smart imposer qwen 25 (v24 + optional Code 39 barcode: a 'Barcode' checkbox and placement choice next to 'Slug' (remembered in this browser); the job/sheet ID is drawn next to the slug on the press sheet as a 600 dpi 1-bit image in 100% K (not vector, so never cut lines), shown in the previews, and the same ID is added to the Print / Print+Die / Press Preview / Cut file names and PDF Title/Subject/Keywords; the Cut PDF never contains the barcode; barcode off = v24 output) | previous: smart imposer qwen 24 (v23 + white plates with more than one sheet download as ONE zip (one TIFF per sheet inside, same names), so the browser's 'download multiple files' block can no longer drop sheets 2+; one sheet = the plain TIFF as before) | previous: smart imposer qwen 23 (v22 + the file name in the slug is optional: a 'File name in slug' checkbox next to 'Slug', on by default; unticked = slug as in v21, no file names) | previous: smart imposer qwen 22 (v21 + the uploaded art file name(s) are added to the slug, after the client name / job number, on the press sheet and in the Press Preview PDF header; characters the slug fonts cannot draw are replaced by a plain equivalent or '?') | previous: smart imposer qwen 21 (v20 + smart marks: when the art is tight to the sheet the registration dots and the slug move to the sheet margins/ends that have room; every output uses the same moved dots) | previous: smart imposer qwen 20 (v19 + slug/dots fit fix: when the art nearly fills the sheet the slug used to fall off the page and the corner dots landed on the sheet edge; the slug now moves to the side with room (or shrinks) and a red notice warns when it cannot fit; preview slug size fixed) | previous: smart imposer qwen 19 (v18 + Zünd bed dots: when the registration dots span more than the Zünd bed (120" default), extra dot pairs are added along both long edges; spacing is a setting) | previously: smart imposer qwen 18 (v17 + White Flood Plate: an OPW TIFF that is a solid box 1/4 inch around the registration dots, clipped to the press sheet) | previously: smart imposer qwen 17 (v16 + a die chosen in the spot dialog / recognised by name (e.g. 'Die Strike') is now read into the Cut file and Print+Die, with a visible warning if it cannot be read) | previously: smart imposer qwen 16 (v15 + the Print PDF never contains the die line, any way it is drawn; Print+Die still shows it) | previously: smart imposer qwen 15 (v14 + cut-file die lines now sit exactly on the art: new die reader (full transform stack, Form XObjects) and the cut uses the same placement matrix as the print) | previously: smart imposer qwen 14 (v13 + the moving reg dot now steps in even fractions of its span: halfway for 2 sheets, thirds for 3, ...) | previously: smart imposer qwen 13 (v12 + identical press sheets are output once with a 'PRINT n SHEETS' note; per-sheet reg-dot shift now also on the print / back / print+die / OPW / preview, matching each sheet's cut file) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1468,7 +1468,7 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
 
 <div class="container">
   <header>
-    <h1>Wide Format Imposer</h1>
+    <h1>Wide Format Imposer <span style="font-size:12px;font-weight:600;color:#86868b;vertical-align:middle;letter-spacing:0">v26</span></h1>
     <p>Impose files for flat stock -- colors and resolution preserved</p>
   </header>
 
@@ -1591,6 +1591,13 @@ header p { color: #86868b; font-size: 14px; margin-top: 6px; }
     <div id="markOptions" style="display:none;margin-top:8px;text-align:center;font-size:12px;color:#666">
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeSlug" checked> Slug</label>
       <label style="cursor:pointer;margin-right:12px;user-select:none" title="Adds the uploaded art file name(s) to the slug, after the client name / job number. Untick it when a sheet holds many different files."><input type="checkbox" id="slugFileNameChk" checked onchange="if(sheets.length)drawPreview()"> File name in slug</label>
+      <span style="white-space:nowrap;margin-right:12px" title="Code 39 barcode with the job/sheet ID (job number - layout code - sheet number), printed next to the slug on the press sheet as a 600 dpi image in 100% K, so the Zünd never cuts it. The Cut PDF does NOT get the barcode: the same ID is added to the Cut (and Print) file names and to the PDF info (Title / Subject / Keywords), so the Zünd hotfolder can match them. Your choice is remembered in this browser."><label style="cursor:pointer;user-select:none"><input type="checkbox" id="barcodeChk" onchange="v25Changed()"> Barcode</label>
+        <select id="barcodePlaceSel" onchange="v25Changed()" style="padding:2px 4px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit;margin-left:2px">
+          <option value="after">after the slug</option>
+          <option value="before">before the slug</option>
+          <option value="opposite">opposite end</option>
+        </select></span>
+      <label style="cursor:pointer;margin-right:12px;user-select:none;white-space:nowrap" title="For cutting the sheet FACE-DOWN on the Zünd (e.g. chrome cards the router would chew up from the face). The registration dots (and the extra Zünd dots) print only on the BACK, right behind their face spots, together with the slug and barcode. The Cut file is the face cut mirrored across the Flip you choose (Top/Bottom or Left/Right), so it lines up with the back dots. Single-sided jobs get an extra back page with just the dots, slug and barcode. Remembered in this browser."><input type="checkbox" id="cutBackChk" onchange="v26Changed()"> Cut from back</label>
       <label style="cursor:pointer;margin-right:12px;user-select:none"><input type="checkbox" id="includeHickeys" checked> Hickeys</label>
       <span id="zundOptions" style="white-space:nowrap" title="When the dots span more than the Zünd bed length, extra dot pairs are added along both long edges so the Zünd can read dots while the sheet advances. Max spacing is limited to half the bed minus 5 inches, so every bed-length window holds at least 2 pairs.">
         <label style="margin-right:8px;user-select:none">Zünd bed (in) <input type="number" id="zundBed" value="120" min="20" step="1" style="width:64px;padding:3px 6px;border:1px solid #d2d2d7;border-radius:6px;font-size:12px;background:#fafafa;font-family:inherit" onchange="v19ZundChanged()"></label>
@@ -1760,6 +1767,7 @@ function extractGray(rgba,w,h){
 function onPrintModeChange(){
   const d=S().doubleSided;
   el('flipOptions').style.display=d?'':'none';
+  try{ v26SyncUi(); }catch(e){} // v26: Cut from back also needs the flip choice
   el('dblSideMode').style.display=d?'':'none';
   el('commonBackSection').style.display=(d&&S().dblMode==='common')?'':'none';
   if(!d){for(const f of inputFiles)for(const p of f.pages){p.side='face';p.backRef=null;}}
@@ -4101,21 +4109,24 @@ function drawPreview(){
     if(sheet.smart && typeof swDrawNorth==='function') swDrawNorth(ctx,x,y,w,h,swRotOf(p));
   }
   const artBounds=getArtGroupBounds(sheet,s.margin);
-  ctx.fillStyle='#1d1d1f';for(const d of getRegDots(s.stockW,s.stockH,artBounds,viewSheet)){ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,Math.max(2,REG_R/PTS*scale),0,Math.PI*2);ctx.fill();}
+  const _v26m=(viewSide==='back'&&v26On())?(d=>v26MirrorPt(s,d.x,d.y)):(d=>d), _v26hide=(viewSide!=='back'&&v26On()); // v26: back cut -> dots shown on the back view only
+  ctx.fillStyle='#1d1d1f';for(const d0 of (_v26hide?[]:getRegDots(s.stockW,s.stockH,artBounds,viewSheet))){const d=_v26m(d0);ctx.beginPath();ctx.arc(d.x*scale,d.y*scale,Math.max(2,REG_R/PTS*scale),0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='#1d1d1f';for(const h of getHickeys(s.stockW,s.stockH)){ctx.beginPath();ctx.moveTo(h.x1*scale,h.y1*scale);ctx.lineTo(h.x2*scale,h.y2*scale);ctx.lineTo(h.x3*scale,h.y3*scale);ctx.closePath();ctx.fill();}
   // v20: slug drawn in the same place and at the same real size as the PDF (it used to be drawn 12 inches tall, so it looked cut off)
   {
     const stext=buildSlug(s,viewSheet,viewSide==='back'?'Back':'Face');
-    const plan=v20SlugPlan(s.stockW,s.stockH,artBounds,stext,(tx,sz)=>v20Measure(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,viewSheet));
+    let plan=v20SlugPlan(s.stockW,s.stockH,artBounds,stext,(tx,sz)=>v20Measure(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,viewSheet));
+    if(viewSide==='back'&&v26On()) plan=v26MirrorSlugPlan(s,plan); // v26
     ctx.fillStyle='#666';ctx.textAlign='center';ctx.textBaseline='alphabetic';
     if(plan&&plan.mode==='h'){ ctx.font=`bold ${plan.size/PTS*scale}px Roboto, sans-serif`; ctx.fillText(stext,plan.cx*scale,plan.baseTop*scale); }
     else if(plan&&plan.mode==='v'){ ctx.save(); ctx.translate((plan.cx+plan.size*0.345/PTS)*scale,plan.cy*scale); ctx.rotate(-Math.PI/2); ctx.font=`bold ${plan.size/PTS*scale}px Roboto, sans-serif`; ctx.fillText(stext,0,0); ctx.restore(); }
     else if(plan&&plan.mode==='old'){ const slugY=artBounds.y2+0.25, slugCenterX=artBounds.x+artBounds.w/2; ctx.font=`bold ${Math.max(7,24/PTS*scale)}px sans-serif`;ctx.textBaseline='top'; ctx.fillText(stext,slugCenterX*scale,slugY*scale); }
   }
+  try{ const pl=v25SheetPlan(s,viewSheet,viewSide==='back'?'Back':'Face',(tx,sz)=>v20Measure(tx,sz)); if(pl&&!pl.none) v25DrawCanvas(ctx,pl,scale,'#1d1d1f'); }catch(e){} // v25 barcode
   try{ v20UpdateFitInfo(s,sheet,viewSheet); }catch(e){}
   const nav=el('sheetNav');let nh='';
   if(sheets.length>1)nh+=`Sheet ${viewSheet+1}/${sheets.length} <button onclick="prevSheet()">&#9664;</button><button onclick="nextSheet()">&#9654;</button>`;
-  if(s.doubleSided)nh+=` <button onclick="toggleSide()" style="font-weight:600">${viewSide==='face'?'Show Back':'Show Face'}</button>`;
+  if(s.doubleSided||v26On())nh+=` <button onclick="toggleSide()" style="font-weight:600">${viewSide==='face'?'Show Back':'Show Face'}</button>`;
   nav.innerHTML=nh;
 }
 
@@ -4174,6 +4185,7 @@ function buildSlug(s,si,side){
   }
   const pq=sheets[si]?sheets[si].printQty||1:sheetPrintQty;
   p.push(printNote(pq)); // v13: 'PRINT 3 SHEETS'
+  if(typeof v26On==='function'&&v26On()) p.push('CUT FROM BACK ('+(s.flipAxis==='horizontal'?'Top/Bottom':'Left/Right')+' flip)'); // v26
   if(sheets.length>1)p.push('Sheet '+(si+1)+' of '+sheets.length);
   return p.join('  |  ');
 }
@@ -4851,9 +4863,10 @@ async function exportPrintPDF(){
           needsBack=true;
         }
         if(needsBack){const bp=outDoc.addPage([Wp,Hp]);placeContent(bp,sheet,cache,commonEmbed,s,Wp,Hp,'back');placeMarks(bp,s,Wp,Hp,fontB,si,'Back',{artBounds:ab});}
-      }
+      } else if(v26On()){ const bp=outDoc.addPage([Wp,Hp]); placeMarks(bp,s,Wp,Hp,fontB,si,'Back',{artBounds:ab}); } // v26: single-sided back cut -> back plate with dots/slug/barcode only
     }
-    download(await outDoc.save({ useObjectStreams: false }),fileName(s)+'_Print.pdf');
+    v25MetaPdfLib(outDoc,s,'print file'); // v25: ID in Title/Subject/Keywords (barcode on only)
+    download(await outDoc.save({ useObjectStreams: false }),fileName(s)+'_Print'+v25Tag(s)+'.pdf');
   }catch(err){alert('Export failed: '+err.message);console.error(err);}
   btn.disabled=false;btn.textContent='Download Print PDF';
 }
@@ -5036,6 +5049,11 @@ function v20FitProblems(s,sheet,si){
     if(plan===null) out.push('There is no room for the slug (job info text) anywhere on this sheet. Leave about 1/2" free on one side of the art, or use a bigger sheet.');
     else if(plan.mode!=='old'&&(plan.side!=='below'||plan.size<V20_SLUG_PT-1e-6)) out.push(`The art nearly fills the sheet, so the slug was moved to the ${plan.side} of the art${plan.size<V20_SLUG_PT-1e-6?' and made smaller ('+(Math.round(plan.size*10)/10)+' pt)':''}.`);
   }
+  if(v25On()){ try{ // v25
+    const side=v25Side(s), pl=v25SheetPlan(s,si,side,(tx,sz)=>v20Measure(tx,sz));
+    if(pl&&pl.none) out.push(`There is no room for the barcode (${pl.id}) on this sheet${side==='Back'?' back':''}, so it will be left off. The ID still goes in the file names. Leave about 1/2" free at one end of the art, or use a bigger sheet.`);
+    else if(pl&&!pl.preferred) out.push(`The barcode (${pl.id}) did not fit where you asked, so it was moved ${pl.where}.`);
+  }catch(e){} }
   return out;
 }
 let _v20cv=null;
@@ -5053,6 +5071,201 @@ function v20UpdateFitInfo(s,sheet,si){
   box.innerHTML = bad.map(x=>'<div style="color:#c62828;font-weight:600">⚠ '+x+'</div>').join('') + note.map(x=>'<div style="color:#b26a00">ℹ '+x+'</div>').join('');
 }
 
+/* ===== v25: optional Code 39 barcode (job/sheet ID) next to the slug =====
+   - Bars are a 1-bit image (PDF image mask, 600 dpi) filled with 100% K, so they are never vector paths and the art is not touched.
+   - The cut PDF never gets the barcode; it gets the same ID in its file name and in its PDF Title/Subject/Keywords.
+   - ID = JOB-HASH(-SHEET): job number (or job name), a 4-character code made from the sheet layout (same layout = same code,
+     so Print and Cut made at different times still match), and the sheet number when there is more than one sheet.
+   All numbers are inches in stock coordinates (origin top-left) unless named Pt/px. */
+const V25_C39={'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+  'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+  'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+  'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn',
+  '/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'};
+const V25_DPI=600, V25_NPX=9, V25_WPX=27;               // narrow bar 9 px @600 dpi = 0.015", wide = 3x
+const V25_X=V25_NPX/V25_DPI, V25_QZ=0.2, V25_BAR_H=0.30; // quiet zone 0.2" each end (more than 10x), bars 0.30" tall
+const V25_TXT_PT=6, V25_TXT_GAP=0.03, V25_GAP=0.25;      // human-readable ID under the bars; 1/4" from the slug
+const V25_PREF_KEY='smartImposer.barcode.v25';
+function v25On(){ const c=el('barcodeChk'); return !!(c&&c.checked); }
+function v25Place(){ const c=el('barcodePlaceSel'); return (c&&c.value)||'after'; }
+function v25SavePrefs(){ try{ localStorage.setItem(V25_PREF_KEY,JSON.stringify({on:v25On(),place:v25Place()})); }catch(e){} }
+function v25LoadPrefs(){
+  let o={}; try{ o=JSON.parse(localStorage.getItem(V25_PREF_KEY)||'{}')||{}; }catch(e){ o={}; }
+  const c=el('barcodeChk'), p=el('barcodePlaceSel'); if(!c||!p) return;
+  c.checked=!!o.on; if(['after','before','opposite'].includes(o.place)) p.value=o.place;
+}
+function v25Changed(){ v25SavePrefs(); try{ if(sheets.length) drawPreview(); }catch(e){} }
+function v25Clean(t){ return String(t||'').toUpperCase().replace(/[^A-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,''); } // safe in Code 39 AND in file names
+function v25JobKey(s){ const j=(v25Clean(s.jobNumber)||v25Clean(s.jobName)||'SI').slice(0,8).replace(/-+$/,''); return j||'SI'; }
+function v25LayoutCode(s){
+  const r=v=>(+v||0).toFixed(3), parts=['v25',s.jobNumber||'',s.jobName||'',s.stockName||'',r(s.stockW),r(s.stockH),r(s.margin),sheets.length];
+  for(const sh of sheets){ parts.push('#'); for(const p of sh.placements){ const f=inputFiles.find(x=>x.id===p.fileId);
+    parts.push((f&&f.name)||p.label||'',p.pageIndex||0,r(p.x),r(p.y),r(p.w),r(p.h),p.rotated?1:0,p.rotation||p.rotDeg||0); } }
+  if(typeof v26On==='function'&&v26On()) parts.push('CUTBACK',s.flipAxis); // v26: a back cut gets its own ID
+  const crc=v24Crc32(new TextEncoder().encode(parts.join('|')));
+  return (crc%1679616).toString(36).toUpperCase().padStart(4,'0'); // 4 characters, 0-9 A-Z
+}
+function v25BaseId(s){ return v25JobKey(s)+'-'+v25LayoutCode(s); }
+function v25SheetId(s,si){ return v25BaseId(s)+(sheets.length>1?'-'+(si+1):''); }
+function v25AllIds(s){ return sheets.map((_,i)=>v25SheetId(s,i)); }
+function v25Tag(s,si){ return v25On()?'_'+(si===undefined?v25BaseId(s):v25SheetId(s,si)):''; } // file-name tag ('' when off -> v24 names)
+function v25Side(s){ return (typeof v26On==='function'&&v26On())?'Back':((s.doubleSided&&el('regDotsSideSel')&&el('regDotsSideSel').value==='back')?'Back':'Face'); } // the side that carries the reg dots
+// bar/space widths in narrow units for *ID*
+function v25Elements(id){
+  const out=[], txt='*'+id+'*';
+  for(let k=0;k<txt.length;k++){ const pat=V25_C39[txt[k]]; if(!pat) throw new Error('Code 39 cannot encode '+txt[k]);
+    for(let j=0;j<9;j++) out.push({bar:j%2===0,wide:pat[j]==='w'});
+    if(k<txt.length-1) out.push({bar:false,wide:false}); }
+  return out;
+}
+function v25Dims(id){ // inches: L = length along the reading direction incl. quiet zones, T = thickness (bars + text)
+  let px=0; for(const e of v25Elements(id)) px+=e.wide?V25_WPX:V25_NPX;
+  const qz=Math.round(V25_QZ*V25_DPI);
+  return {L:(px+2*qz)/V25_DPI, T:V25_BAR_H+V25_TXT_GAP+V25_TXT_PT*1.25/PTS, barsPx:px, qzPx:qz};
+}
+function v25Bitmap(id){ // 1-bit rows, 0 = bar (paints with an image mask), 1 = clear
+  const d=v25Dims(id), w=d.barsPx+2*d.qzPx, h=Math.round(V25_BAR_H*V25_DPI), rb=Math.ceil(w/8);
+  const row=new Uint8Array(rb).fill(0xFF); let x=d.qzPx;
+  for(const e of v25Elements(id)){ const n=e.wide?V25_WPX:V25_NPX; if(e.bar) for(let i=x;i<x+n;i++) row[i>>3]&=~(0x80>>(i&7)); x+=n; }
+  const data=new Uint8Array(rb*h); for(let y=0;y<h;y++) data.set(row,y*rb);
+  return {w,h,data};
+}
+/* where the barcode block goes. slugPlan = the slug plan as drawn (v20SlugPlan); returns {x0,y0,w,h,rot,where,preferred} or null */
+function v25Plan(s,ab,dots,slugPlan,slugOn,id,pref){
+  if(!ab||!(ab.w>0)) return null;
+  const W=s.stockW,H=s.stockH,{L,T}=v25Dims(id),edge=0.1,G=V25_GAP;
+  const sb=[]; // obstacles
+  sb.push({x0:ab.x-0.1,y0:ab.y-0.1,x1:ab.x2+0.1,y1:ab.y2+0.1});
+  for(const d of (dots||[])) sb.push({x0:d.x-0.19,y0:d.y-0.19,x1:d.x+0.19,y1:d.y+0.19});
+  for(const h of getHickeys(W,H)) sb.push({x0:Math.min(h.x1,h.x2,h.x3)-0.05,y0:Math.min(h.y1,h.y2,h.y3)-0.05,x1:Math.max(h.x1,h.x2,h.x3)+0.05,y1:Math.max(h.y1,h.y2,h.y3)+0.05});
+  let slug=null;
+  if(slugPlan&&slugPlan.mode==='h'){ const t=slugPlan.baseTop-slugPlan.size/PTS; slug={x0:slugPlan.cx-slugPlan.w/2,x1:slugPlan.cx+slugPlan.w/2,y0:t,y1:t+slugPlan.size*V20_LINE/PTS,v:false}; }
+  else if(slugPlan&&slugPlan.mode==='v'){ const b=slugPlan.size*V20_LINE/PTS; slug={x0:slugPlan.cx-b/2,x1:slugPlan.cx+b/2,y0:slugPlan.cy-slugPlan.w/2,y1:slugPlan.cy+slugPlan.w/2,v:true}; }
+  if(slug&&slugOn) sb.push({x0:slug.x0-0.05,y0:slug.y0-0.05,x1:slug.x1+0.05,y1:slug.y1+0.05});
+  const ok=c=>c.x0>=edge-1e-9&&c.y0>=edge-1e-9&&c.x0+c.w<=W-edge+1e-9&&c.y0+c.h<=H-edge+1e-9&&!sb.some(o=>c.x0<o.x1&&c.x0+c.w>o.x0&&c.y0<o.y1&&c.y0+c.h>o.y0);
+  const hz=(x0,y0,where)=>({x0,y0,w:L,h:T,rot:false,where}), vt=(x0,y0,where)=>({x0,y0,w:T,h:L,rot:true,where});
+  const clampX=x=>Math.min(Math.max(x,edge),W-edge-L), clampY=y=>Math.min(Math.max(y,edge),H-edge-L);
+  const C={after:[],before:[],stack:[],opposite:[],any:[]};
+  const slugSide=slugPlan&&slugPlan.side?slugPlan.side:'below';
+  if(slug&&!slug.v){ const cy=(slug.y0+slug.y1)/2;
+    C.after.push(hz(slug.x1+G,cy-T/2,'beside the slug (after it)'));
+    C.before.push(hz(slug.x0-G-L,cy-T/2,'beside the slug (before it)'));
+    C.stack.push(hz(slugPlan.cx-L/2,slug.y1+0.06,'under the slug'),hz(slugPlan.cx-L/2,slug.y0-0.06-T,'over the slug'));
+  } else if(slug&&slug.v){ const cx=(slug.x0+slug.x1)/2; // turned slug reads bottom -> top
+    C.after.push(vt(cx-T/2,slug.y0-G-L,'beside the slug (after it)'));
+    C.before.push(vt(cx-T/2,slug.y1+G,'beside the slug (before it)'));
+    C.stack.push(vt(slug.x1+0.06,slugPlan.cy-L/2,'next to the slug'),vt(slug.x0-0.06-T,slugPlan.cy-L/2,'next to the slug'));
+  }
+  const strip=(side,where)=>{ const cxA=ab.x+ab.w/2, cyA=(ab.y+ab.y2)/2, out=[];
+    if(side==='below'||side==='above'){ const y0=side==='below'?ab.y2+0.25:ab.y-0.25-T;
+      for(const x of [clampX(cxA-L/2),clampX(ab.x),clampX(ab.x2-L),edge+0.2,W-edge-0.2-L]) out.push(hz(x,y0,where+' ('+side+' the art)'));
+      const y1=side==='below'?H-edge-T-0.15:edge+0.15; out.push(hz(clampX(cxA-L/2),y1,where+' ('+side+' the art)'));
+    } else { const x0=side==='right'?ab.x2+0.25+0.155:ab.x-0.25-0.155-T;
+      for(const y of [clampY(cyA-L/2),clampY(ab.y),clampY(ab.y2-L),edge+0.2,H-edge-0.2-L]) out.push(vt(x0,y,where+' ('+side+' of the art)')); }
+    return out; };
+  const opp={below:'above',above:'below',left:'right',right:'left'}[slugSide]||'above';
+  C.opposite.push(...strip(opp,'to the opposite end from the slug'));
+  for(const sd of [slugSide,'below','above','right','left']) if(sd!==opp) C.any.push(...strip(sd,'to the free margin'));
+  const order={after:['after','before','stack','opposite','any'],before:['before','after','stack','opposite','any'],opposite:['opposite','after','before','stack','any']}[pref]||['after','before','stack','opposite','any'];
+  for(let k=0;k<order.length;k++) for(const c of C[order[k]]) if(ok(c)){ c.preferred=(k===0); return c; }
+  return null;
+}
+// barcode plan for sheet si on side sideLabel ('Face'/'Back'), measure(text,size)->pt (embedded font in PDFs, canvas in previews)
+function v25SheetPlan(s,si,sideLabel,measure){
+  if(!v25On()||sideLabel!==v25Side(s)) return null;
+  const sheet=sheets[si]; if(!sheet) return null;
+  let ab=getArtGroupBounds(sheet,s.margin); if(!(ab.w>0)) return null;
+  let dots=getRegDots(s.stockW,s.stockH,ab,si);
+  let slugPlan=v20SlugPlan(s.stockW,s.stockH,ab,buildSlug(s,si,sideLabel),measure,dots); // the slug sits here on both sides (as v24)
+  if(sideLabel==='Back'&&v26On()) slugPlan=v26MirrorSlugPlan(s,slugPlan); // v26: on a back cut the slug sits behind its face spot
+  if(sideLabel==='Back'){ // art and dots are mirrored on the back
+    const fx=s.flipAxis==='horizontal'; dots=dots.map(d=>fx?{x:d.x,y:s.stockH-d.y}:{x:s.stockW-d.x,y:d.y});
+    ab=fx?{x:ab.x,x2:ab.x2,w:ab.w,y:s.stockH-ab.y2,y2:s.stockH-ab.y}:{x:s.stockW-ab.x2,x2:s.stockW-ab.x,w:ab.w,y:ab.y,y2:ab.y2};
+  }
+  const id=v25SheetId(s,si), slugOn=!!(el('includeSlug')&&el('includeSlug').checked);
+  const pl=v25Plan(s,ab,dots,slugPlan,slugOn,id,v25Place());
+  return pl?Object.assign(pl,{id}):{id,none:true};
+}
+// draw into a pdf-lib page (Hp in pt). Bars = 1-bit image mask filled with 100% K; ID text under the bars in K.
+function v25DrawPdf(page,pl,font,Hp){
+  const doc=page.doc, bm=v25Bitmap(pl.id);
+  const stream=doc.context.flateStream(bm.data,{Type:'XObject',Subtype:'Image',Width:bm.w,Height:bm.h,ImageMask:true,BitsPerComponent:1,Decode:[0,1]});
+  const ref=doc.context.register(stream), nm=page.node.newXObject('V25Bar',ref);
+  const Lp=bm.w/V25_DPI*PTS, Bp=V25_BAR_H*PTS, k=PDFLib.cmyk(0,0,0,1), ts=V25_TXT_PT, tw=font.widthOfTextAtSize(pl.id,ts);
+  const P=PDFLib;
+  if(!pl.rot){ const x=pl.x0*PTS, yTop=Hp-pl.y0*PTS;
+    page.pushOperators(P.pushGraphicsState(),P.setFillingCmykColor(0,0,0,1),P.concatTransformationMatrix(Lp,0,0,Bp,x,yTop-Bp),P.drawObject(nm),P.popGraphicsState());
+    page.drawText(pl.id,{x:x+Lp/2-tw/2,y:yTop-Bp-V25_TXT_GAP*PTS-ts*0.8,size:ts,font,color:k});
+  } else { // turned: reads bottom -> top; bars on the left, ID text on the right (= "under" the bars when you turn your head)
+    const x0=pl.x0*PTS, yB=Hp-(pl.y0+pl.h)*PTS;
+    page.pushOperators(P.pushGraphicsState(),P.setFillingCmykColor(0,0,0,1),P.concatTransformationMatrix(0,Lp,-Bp,0,x0+Bp,yB),P.drawObject(nm),P.popGraphicsState());
+    page.drawText(pl.id,{x:x0+Bp+V25_TXT_GAP*PTS+ts*0.8,y:yB+Lp/2-tw/2,size:ts,font,color:k,rotate:P.degrees(90)});
+  }
+}
+// draw into a 2D canvas, D = px per inch (screen preview / Press Preview)
+function v25DrawCanvas(ctx,pl,D,color){
+  const els=v25Elements(pl.id), Lpx=pl.rot?pl.h:pl.w, qz=V25_QZ, barH=V25_BAR_H;
+  ctx.save(); ctx.fillStyle=color||'#000';
+  if(pl.rot){ ctx.translate(pl.x0*D,(pl.y0+pl.h)*D); ctx.rotate(-Math.PI/2); } else ctx.translate(pl.x0*D,pl.y0*D);
+  let x=qz; for(const e of els){ const n=(e.wide?V25_WPX:V25_NPX)/V25_DPI; if(e.bar) ctx.fillRect(x*D,0,Math.max(0.5,n*D),barH*D); x+=n; }
+  ctx.font=`bold ${Math.max(4,V25_TXT_PT/PTS*D)}px Roboto, Helvetica, Arial, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText(pl.id,Lpx/2*D,(barH+V25_TXT_GAP)*D);
+  ctx.restore();
+}
+function v25MetaPdfLib(doc,s,kind){
+  if(!v25On()) return;
+  const ids=v25AllIds(s), base=v25BaseId(s);
+  doc.setTitle(base); doc.setSubject('Smart Imposer '+kind+' - barcode ID '+(ids.length>1?ids.join(', '):base));
+  doc.setKeywords(ids.length>1?[base,...ids]:[base]);
+}
+try{ v25LoadPrefs(); }catch(e){}
+
+/* ===== v26: Cut from back =====
+   The sheet goes on the Zünd FACE-DOWN, so the router never touches the chrome face.
+   - Reg dots (incl. the extra Zünd dots past the bed length) print ONLY on the back, each one exactly behind its face spot.
+   - The Cut PDF = the face cut geometry mirrored across the same flip as the press (Flip: Top/Bottom or Left/Right), with the same mirrored dots.
+   - Slug + barcode also go on the back (readable, not mirrored), in the spot behind where they sit on the face.
+   Mirror (stock inches, origin top-left, sheet W x H):  Top/Bottom: (x,y) -> (x, H - y)   Left/Right: (x,y) -> (W - x, y)
+   In PDF points (origin bottom-left, Wp = W*72, Hp = H*72):  Top/Bottom: y' = Hp - y      Left/Right: x' = Wp - x */
+const V26_PREF_KEY='smartImposer.cutBack.v26';
+function v26On(){ const c=el('cutBackChk'); return !!(c&&c.checked); }
+function v26RegSide(s){ return v26On()?'back':(s.doubleSided?el('regDotsSideSel').value:'face'); } // one place that decides where the dots print
+function v26MirrorPt(s,x,y){ return s.flipAxis==='horizontal'?{x:x,y:s.stockH-y}:{x:s.stockW-x,y:y}; }
+function v26MirrorSlugPlan(s,p){ // move the slug box to the spot behind its face position; the text itself stays readable
+  if(!p||p.mode==='old') return p; const q=Object.assign({},p);
+  if(s.flipAxis==='horizontal'){
+    if(p.mode==='h'){ const top=p.baseTop-p.size/PTS, bot=top+p.size*V20_LINE/PTS; q.baseTop=(s.stockH-bot)+p.size/PTS; } else q.cy=s.stockH-p.cy;
+    q.side={below:'above',above:'below'}[p.side]||p.side;
+  } else { q.cx=s.stockW-p.cx; q.side={left:'right',right:'left'}[p.side]||p.side; }
+  return q;
+}
+function v26SyncUi(){
+  const on=v26On(), d=document.querySelector('input[name=printMode]:checked').value==='double';
+  const fo=el('flipOptions'); if(fo) fo.style.display=(d||on)?'':'none';       // the flip choice is needed for a back cut even on single-sided jobs
+  const r=el('regDotsSideSel');
+  if(r){ if(on){ if(!r.disabled) r.dataset.v26prev=r.value; r.value='back'; r.disabled=true; r.title='Cut from back is on: the dots always print on the back.'; }
+         else if(r.disabled){ r.disabled=false; r.value=r.dataset.v26prev||'face'; r.title=''; } }
+}
+function v26SavePrefs(){ try{ localStorage.setItem(V26_PREF_KEY,JSON.stringify({on:v26On()})); }catch(e){} }
+function v26LoadPrefs(){ let o={}; try{ o=JSON.parse(localStorage.getItem(V26_PREF_KEY)||'{}')||{}; }catch(e){ o={}; } const c=el('cutBackChk'); if(c){ c.checked=!!o.on; } v26SyncUi(); }
+function v26Changed(){ v26SavePrefs(); v26SyncUi(); try{ if(!v26On()&&!S().doubleSided) viewSide='face'; if(sheets.length) drawPreview(); }catch(e){} }
+function v26MirrorCutSheet(sh,s,Wp,Hp){ // sd entry from exportCutPDF (PDF points) -> mirrored copy
+  const H=s.flipAxis==='horizontal';
+  const px=x=>H?x:Wp-x, py=y=>H?Hp-y:y;
+  const mop=op=>{
+    if(op.op==='m'||op.op==='l') return {op:op.op,x:px(op.x),y:py(op.y)};
+    if(op.op==='c') return {op:'c',x1:px(op.x1),y1:py(op.y1),x2:px(op.x2),y2:py(op.y2),x3:px(op.x3),y3:py(op.y3)};
+    if(op.op==='re') return H?{op:'re',x:op.x,y:Hp-op.y-op.h,w:op.w,h:op.h}:{op:'re',x:Wp-op.x-op.w,y:op.y,w:op.w,h:op.h};
+    return Object.assign({},op);
+  };
+  const cuts=sh.cuts.map(c=>c.type==='rect'
+    ? Object.assign({},c,H?{y:Hp-c.y-c.h}:{x:Wp-c.x-c.w})
+    : Object.assign({},c,{ops:c.ops.map(mop)}));
+  return Object.assign({},sh,{cuts,dots:sh.dots.map(d=>({cx:px(d.cx),cy:py(d.cy)}))});
+}
+try{ v26LoadPrefs(); }catch(e){}
+
+
 function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
   const black=PDFLib.cmyk(0,0,0,1);
   const doSlug=!(opts&&opts.skipSlug)&&el('includeSlug').checked;
@@ -5061,7 +5274,7 @@ function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
   const mPts=s.margin*PTS;
 
   // Reg dots — respect die/reg side selector for double-sided
-  const regDotsSide=s.doubleSided?el('regDotsSideSel').value:'face';
+  const regDotsSide=v26RegSide(s); // v26: Cut from back forces 'back'
   const wantRegDots=!(opts&&opts.skipRegDots)&&el('regDotsChk')&&el('regDotsChk').checked;
   const regOnThisSide=regDotsSide==='both'||(sideLabel==='Back'&&regDotsSide==='back')||(sideLabel!=='Back'&&regDotsSide==='face')||(sideLabel==='OPW');
   if(wantRegDots&&regOnThisSide){
@@ -5088,7 +5301,8 @@ function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
     const slugSize=24;
     if(artBounds){
       const slugText=buildSlug(s,si,sideLabel);
-      const plan=v20SlugPlan(s.stockW,s.stockH,artBounds,slugText,(tx,sz)=>font.widthOfTextAtSize(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,si));
+      let plan=v20SlugPlan(s.stockW,s.stockH,artBounds,slugText,(tx,sz)=>font.widthOfTextAtSize(tx,sz),getRegDots(s.stockW,s.stockH,artBounds,si));
+      if(sideLabel==='Back'&&v26On()) plan=v26MirrorSlugPlan(s,plan); // v26
       if(plan===null){ v20WarnOnce('There is no room for the slug (job info text) on this sheet, so it was left off. Leave about 1/2" free on one side of the art, or use a bigger sheet.'); }
       else if(plan.mode==='h'){
         const tw=font.widthOfTextAtSize(slugText,plan.size);
@@ -5105,6 +5319,13 @@ function placeMarks(page,s,Wp,Hp,font,si,sideLabel,opts){
     } else {
       page.drawText(buildSlug(s,si,sideLabel),{x:4.0*PTS,y:Hp-mPts*0.65,size:slugSize,font,color:black});
     }
+  }
+  // v25: Code 39 barcode (image mask, 100% K) next to the slug, on the side that carries the reg dots. Never on the OPW plate or the cut file.
+  if(v25On()&&artBounds&&!(opts&&opts.skipBarcode)&&(sideLabel==='Face'||sideLabel==='Back')){
+    try{ const pl=v25SheetPlan(s,si,sideLabel,(tx,sz)=>font.widthOfTextAtSize(tx,sz));
+      if(pl&&pl.none) v20WarnOnce(`There is no room for the barcode (${pl.id}) on sheet ${si+1}, so it was left off. The ID is still in the file names and PDF info.`);
+      else if(pl) v25DrawPdf(page,pl,font,Hp);
+    }catch(e){ console.warn('v25 barcode failed',e); v20WarnOnce('The barcode could not be drawn: '+e.message); }
   }
   if(artBounds&&wantRegDots&&regOnThisSide&&sideLabel!=='Back'){ try{ const fp=v20FitProblems(s,sheets[si],si).filter(x=>/fall off the sheet edge/.test(x)); if(fp.length) v20WarnOnce(fp[0]); }catch(e){} }
 
@@ -5257,17 +5478,17 @@ function exportCutPDF(){
     // v13: same per-sheet dot pattern as the print / OPW sheets (getRegDots moves the 2nd dot to its fraction k/N of the span)
     const dots=getRegDots(s.stockW,s.stockH,ab,sheetIndex).map(d=>({cx:d.x*PTS,cy:Hp-d.y*PTS}));
     return{cuts,dots,printQty:sheet.printQty||1};
-  });
+  }).map(sh=>v26On()?v26MirrorCutSheet(sh,s,Wp,Hp):sh); // v26: back cut = face cut mirrored across the flip
   // Download one 1-page Cut PDF per press sheet (Zünd loads one file per sheet)
   const base=fileName(s);
   // v13: identical sheets were merged, so one cut file per UNIQUE sheet; the name carries the print count
   const qtag=q=>q>1?'_print'+q+'x':'';
   if(sd.length===1){
-    download(buildCutPDF(sd,Wp,Hp),base+'_Cut'+qtag(sd[0].printQty)+'.pdf');
+    download(buildCutPDF(sd,Wp,Hp,v25CutMeta(s,0)),base+(v26On()?'_CutBack':'_Cut')+qtag(sd[0].printQty)+v25Tag(s,0)+'.pdf'); // v25: ID in name + PDF info (no barcode drawn)
   }else{
     for(let i=0;i<sd.length;i++){
-      const one=buildCutPDF([sd[i]],Wp,Hp);
-      download(one,base+'_Cut_Sheet'+(i+1)+'of'+sd.length+qtag(sd[i].printQty)+'.pdf');
+      const one=buildCutPDF([sd[i]],Wp,Hp,v25CutMeta(s,i));
+      download(one,base+(v26On()?'_CutBack':'_Cut')+'_Sheet'+(i+1)+'of'+sd.length+qtag(sd[i].printQty)+v25Tag(s,i)+'.pdf');
     }
   }
 }
@@ -5336,7 +5557,10 @@ function translateDiePath(path, offsetX, offsetY, scaleX, scaleY, srcH, dstH, ro
 // Escape a string for use as a PDF /Name token (spaces→#20, parens, etc.)
 function pdfNameEscape(s){return s.replace(/[^!-~]|[#\/%()<>\[\]{}]/g,c=>'#'+c.charCodeAt(0).toString(16).padStart(2,'0'));}
 
-function buildCutPDF(sd,W,H){
+// v25: PDF info for the cut file (barcode on only) - the Zünd hotfolder can match the ID; nothing is drawn
+function v25CutMeta(s,si){ if(!v25On()) return null; const id=v25SheetId(s,si); return {title:id,subject:'Smart Imposer cut file - barcode ID '+id,keywords:id}; }
+function v25PdfStr(t){ return '('+String(t).replace(/[^\x20-\x7e]/g,'?').replace(/([\\()])/g,'\\$1')+')'; }
+function buildCutPDF(sd,W,H,meta){
   const R=REG_R,K=KAPPA,n=sd.length,f=v=>v.toFixed(4);
   const defaultDieName = spotColorConfig.generatedDieName || 'CutContour';
   const defaultDieCmyk = spotColorConfig.generatedDieCmyk || [0,1,0,0];
@@ -5407,9 +5631,11 @@ function buildCutPDF(sd,W,H){
     wo(sid,`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
     wo(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(W)} ${f(H)}] /Contents ${sid} 0 R /Resources << /ColorSpace << ${csEntries} >> >> >>`);
   }
-  const xo=pdf.length;pdf+=`xref\n0 ${tot+1}\n0000000000 65535 f \n`;
-  for(let i=0;i<tot;i++)pdf+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
-  pdf+=`trailer\n<< /Size ${tot+1} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`;
+  let infoRef='', totX=tot;
+  if(meta){ totX=tot+1; wo(totX,`<< /Title ${v25PdfStr(meta.title)} /Subject ${v25PdfStr(meta.subject)} /Keywords ${v25PdfStr(meta.keywords)} /Creator (Smart Imposer v25) >>`); infoRef=` /Info ${totX} 0 R`; } // v25
+  const xo=pdf.length;pdf+=`xref\n0 ${totX+1}\n0000000000 65535 f \n`;
+  for(let i=0;i<totX;i++)pdf+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  pdf+=`trailer\n<< /Size ${totX+1} /Root 1 0 R${infoRef} >>\nstartxref\n${xo}\n%%EOF`;
   const b=new Uint8Array(pdf.length);for(let i=0;i<pdf.length;i++)b[i]=pdf.charCodeAt(i);return b;
 }
 
@@ -5531,9 +5757,10 @@ async function exportPrintDiePDF(){
             addDieLinesToPage(bp,outDoc,sheet,s,Wp,Hp,csRef,csAlias,dieName,'back',s.flipAxis);
           }
         }
-      }
+      } else if(v26On()){ const bp=outDoc.addPage([Wp,Hp]); placeMarks(bp,s,Wp,Hp,fontB,si,'Back',marksWithArt); } // v26
     }
-    download(await outDoc.save({ useObjectStreams: false }),fileName(s)+'_PrintDie.pdf');
+    v25MetaPdfLib(outDoc,s,'print+die proof');
+    download(await outDoc.save({ useObjectStreams: false }),fileName(s)+'_PrintDie'+v25Tag(s)+'.pdf');
   }catch(err){alert('Print+Die export failed: '+err.message);console.error(err);}
   btn.disabled=false;btn.textContent='Download Print+Die PDF';
 }
@@ -5880,6 +6107,9 @@ async function exportPressPreview(){
         }
       }
 
+      // v25: barcode in the same spot as on the press sheet (preview picture only)
+      try{ const pl=v25SheetPlan(s,si,'Face',(tx,sz)=>v20Measure(tx,sz)); if(pl&&!pl.none) v25DrawCanvas(ctx,pl,D,'#000'); }catch(e){}
+
       // --- Convert canvas to JPEG bytes (same as Banner tool canvasToJpegBytes) ---
       const dataUrl=c.toDataURL('image/jpeg',0.92);
       const bin=atob(dataUrl.split(',')[1]);
@@ -5925,6 +6155,7 @@ async function exportPressPreview(){
       }
       slugParts.push(printNote(sheet.printQty));
       if(sheets.length>1) slugParts.push(`Sheet ${si+1} of ${sheets.length}`);
+      if(v25On()) slugParts.push('Barcode '+v25SheetId(s,si)); // v25
       const fullSlug=slugParts.join('  |  ');
 
       let slugW=fontB.widthOfTextAtSize(fullSlug,slugSize);
@@ -5981,8 +6212,9 @@ async function exportPressPreview(){
       }
     }
 
+    v25MetaPdfLib(outDoc,s,'press preview');
     const pdfBytes=await outDoc.save({useObjectStreams:false});
-    download(pdfBytes,fileName(s)+'_PressPreview.pdf');
+    download(pdfBytes,fileName(s)+'_PressPreview'+v25Tag(s)+'.pdf');
   }catch(err){alert('Press preview failed: '+err.message);console.error(err);}
   btn.disabled=false;btn.textContent='⬇ Press Preview (8.5×14)';
 }
